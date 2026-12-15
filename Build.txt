@@ -1,0 +1,3 @@
+displayName = Virelith: Echoes of the Hollow
+author = R37R0-Z3R0
+version = 0.1
