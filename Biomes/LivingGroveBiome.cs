@@ -5,7 +5,7 @@ using Terraria.ModLoader;
 
 namespace Pelolelo.Biomes
 {
-    // Bioma de superficie da Clareira Viva: fica ativo no Overworld perto do domo.
+    // Bioma da Clareira Viva: conta como bioma de superficie, mas ativa perto do domo em qualquer camada.
     public class LivingGroveBiome : ModBiome
     {
         // Nome que aparece no bestiario.
@@ -21,12 +21,7 @@ namespace Pelolelo.Biomes
 
         public override bool IsBiomeActive(Player player)
         {
-            // E um bioma de superficie: so vale na camada do Overworld.
-            if (!player.ZoneOverworldHeight)
-            {
-                return false;
-            }
-
+            // Nao checa a altura: o domo fica no subterraneo, mas o bioma conta como superficie.
             int tileX = (int)(player.Center.X / 16f);
             int tileY = (int)(player.Center.Y / 16f);
 
