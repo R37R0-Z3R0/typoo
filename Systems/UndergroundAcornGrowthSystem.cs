@@ -6,8 +6,9 @@ using Terraria.ModLoader;
 
 namespace Pelolelo.Systems
 {
-    // Faz mudas plantadas por bolota crescerem mesmo abaixo da superficie.
-    // O jogo normal cuida das mudas na superficie; aqui cuidamos das subterraneas.
+    // Faz mudas plantadas por bolota crescerem mesmo abaixo da superficie
+    // ou dentro do domo (onde tem parede atras da muda).
+    // So usa a arvore normal do Terraria (WorldGen.GrowTree); nao cria arvore de blocos.
     public class UndergroundAcornGrowthSystem : ModSystem
     {
         // Tempo (em ticks) ate a muda crescer. 60 ticks = 1 segundo.
@@ -21,6 +22,22 @@ namespace Pelolelo.Systems
         {
             Point point = new Point(x, y);
             TrackedSaplings[point] = WorldGen.genRand.Next(MinGrowTicks, MaxGrowTicks + 1);
+        }
+
+        // Mesmas paredes que o WorldGen.GrowTree do Terraria aceita atras da muda.
+        public static bool IsGrowthBlockingWall(int wallType)
+        {
+            if (wallType == 0)
+            {
+                return false;
+            }
+
+            if (wallType == 106 || wallType == 107 || wallType == 145 || wallType == 150 || wallType == 152)
+            {
+                return false;
+            }
+
+            return wallType < 138 || wallType > 141;
         }
 
         public override void PostUpdateWorld()
@@ -99,99 +116,47 @@ namespace Pelolelo.Systems
                 return true;
             }
 
-            // Primeiro tenta a arvore normal do jogo.
-            WorldGen.GrowTree(x, y);
-            SyncTreeArea(x, y);
-
-            sapling = Framing.GetTileSafely(x, y);
-
-            if (!sapling.HasTile || sapling.TileType != TileID.Saplings)
-            {
-                return true;
-            }
-
-            // Debaixo da terra a arvore normal pode falhar. Nesse caso, nasce uma arvore pequena propria.
-            if (!HasRoomForSmallTree(x, y))
+            // Sem espaco livre (5 de largura por 17 de altura) a arvore normal nao cabe.
+            if (!HasRoomForTree(x, y))
             {
                 return false;
             }
 
-            WorldGen.KillTile(x, y, noItem: true);
-            WorldGen.KillTile(x, y - 1, noItem: true);
-            BuildSmallTree(x, y);
+            // Tira a parede que impede o crescimento (ex.: parede de folha do domo).
+            ClearTreeBlockingWalls(x, y);
+
+            WorldGen.GrowTree(x, y);
             SyncTreeArea(x, y);
-            return true;
+
+            sapling = Framing.GetTileSafely(x, y);
+            return !sapling.HasTile || sapling.TileType != TileID.Saplings;
         }
 
-        private static bool HasRoomForSmallTree(int x, int y)
+        private static bool HasRoomForTree(int x, int y)
         {
-            int trunkHeight = 6 + WorldGen.genRand.Next(0, 3);
-
-            for (int offsetY = 1; offsetY <= trunkHeight + 3; offsetY++)
+            if (!WorldGen.InWorld(x - 2, y - 16, 5) || !WorldGen.InWorld(x + 2, y, 5))
             {
-                int checkY = y - offsetY;
-
-                if (!WorldGen.InWorld(x, checkY, 5))
-                {
-                    return false;
-                }
-
-                Tile tile = Framing.GetTileSafely(x, checkY);
-
-                if (tile.HasTile && Main.tileSolid[tile.TileType])
-                {
-                    return false;
-                }
+                return false;
             }
 
-            return true;
+            // Ignora a propria muda e plantinhas (tipo 20 = Saplings e afins).
+            return WorldGen.EmptyTileCheck(x - 2, x + 2, y - 16, y, 20);
         }
 
-        private static void BuildSmallTree(int x, int baseY)
+        private static void ClearTreeBlockingWalls(int x, int y)
         {
-            // baseY e o tile da muda (logo acima da grama).
-            int trunkHeight = 6 + WorldGen.genRand.Next(0, 3);
-            int lean = WorldGen.genRand.Next(-1, 2);
-            int topX = x;
-            int topY = baseY;
-
-            for (int i = 0; i < trunkHeight; i++)
+            for (int wallY = y - 3; wallY <= y + 2; wallY++)
             {
-                int tx = x + (lean * i) / 5;
-                int ty = baseY - i;
-                topX = tx;
-                topY = ty;
-
-                WorldGen.PlaceTile(tx, ty, TileID.LivingWood, mute: true, forced: true);
-                WorldGen.SquareTileFrame(tx, ty);
-            }
-
-            int canopyRadiusX = 5 + WorldGen.genRand.Next(0, 3);
-            int canopyCenterY = topY - 2;
-
-            for (int offsetX = -canopyRadiusX; offsetX <= canopyRadiusX; offsetX++)
-            {
-                for (int offsetY = -3; offsetY <= 3; offsetY++)
+                if (!WorldGen.InWorld(x, wallY, 5))
                 {
-                    float normalized =
-                        (offsetX * offsetX) / (float)(canopyRadiusX * canopyRadiusX)
-                        + (offsetY * offsetY) / 9f;
+                    continue;
+                }
 
-                    if (normalized > 1f || WorldGen.genRand.Next(100) >= 78)
-                    {
-                        continue;
-                    }
+                Tile tile = Framing.GetTileSafely(x, wallY);
 
-                    int tx = topX + offsetX;
-                    int ty = canopyCenterY + offsetY;
-
-                    if (!WorldGen.InWorld(tx, ty, 5) || Framing.GetTileSafely(tx, ty).HasTile)
-                    {
-                        continue;
-                    }
-
-                    WorldGen.PlaceTile(tx, ty, TileID.LeafBlock, mute: true, forced: true);
-                    WorldGen.SquareTileFrame(tx, ty);
+                if (IsGrowthBlockingWall(tile.WallType))
+                {
+                    WorldGen.KillWall(x, wallY);
                 }
             }
         }
