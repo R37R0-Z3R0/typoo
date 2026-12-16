@@ -490,7 +490,12 @@ namespace Pelolelo.NPCs.Bosses
             NPC.ai[1] = 0f;
             NPC.velocity.X *= 0.35f;
 
-            if (PlayerIsAbove(player))
+            // Rodizio de ataques: o ataque de bolotas sempre aparece,
+            // mesmo quando o jogador esta no chao.
+            NPC.localAI[1] += 1f;
+            bool forceAcornRain = ((int)NPC.localAI[1] % 3) == 0;
+
+            if (PlayerIsAbove(player) || forceAcornRain)
             {
                 NPC.ai[0] = StateAcornRain;
             }
@@ -577,8 +582,7 @@ namespace Pelolelo.NPCs.Bosses
             {
                 for (int i = -2; i <= 2; i++)
                 {
-                    Vector2 spawnPosition = player.Center
-                        + new Vector2(i * 48f + Main.rand.NextFloat(-12f, 12f), -430f);
+                    Vector2 spawnPosition = FindAcornSpawnPosition(player, i);
                     Vector2 velocity = new Vector2(
                         Main.rand.NextFloat(-0.8f, 0.8f),
                         Main.rand.NextFloat(7.5f, 9.5f)
@@ -600,6 +604,48 @@ namespace Pelolelo.NPCs.Bosses
             {
                 ReturnToChase();
             }
+        }
+
+        private Vector2 FindAcornSpawnPosition(Player player, int index)
+        {
+            // Escolhe um tile de ar acima do jogador para a bolota nascer visivel,
+            // mesmo quando ele esta embaixo de um teto ou dentro de uma caverna.
+            float offsetX = index * 48f + Main.rand.NextFloat(-12f, 12f);
+            int targetX = (int)((player.Center.X + offsetX) / 16f);
+            int startTileY = (int)((player.Center.Y - 430f) / 16f);
+            int playerTileY = (int)(player.Center.Y / 16f);
+            int maxTileY = playerTileY - 8;
+
+            targetX = (int)MathHelper.Clamp(targetX, 20, Main.maxTilesX - 20);
+            startTileY = (int)MathHelper.Clamp(startTileY, 20, Main.maxTilesY - 20);
+
+            if (maxTileY < 20)
+            {
+                maxTileY = 20;
+            }
+
+            int spawnTileY = -1;
+
+            for (int tileY = startTileY; tileY <= maxTileY; tileY++)
+            {
+                if (!WorldGen.InWorld(targetX, tileY, 5))
+                {
+                    continue;
+                }
+
+                if (!Framing.GetTileSafely(targetX, tileY).HasTile)
+                {
+                    spawnTileY = tileY;
+                    break;
+                }
+            }
+
+            if (spawnTileY < 0)
+            {
+                spawnTileY = (int)MathHelper.Clamp(playerTileY - 16, 20, Main.maxTilesY - 20);
+            }
+
+            return new Vector2(targetX * 16f + 8f, spawnTileY * 16f);
         }
 
         private void LeafStormAttack(Player player)
