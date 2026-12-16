@@ -204,6 +204,11 @@ Items: {
 		Tooltip: Development item. Opens a list that can ban or allow NPC spawns in this world.
 	}
 
+	DevLivingGroveDomeRemote: {
+		DisplayName: Dev Living Grove Dome Remote
+		Tooltip: Development item. Summons a Living Grove Dome right in front of you, even on the surface.
+	}
+
 	GrovewardenSeed: {
 		DisplayName: Dormant Elder Acorn
 		Tooltip: Awakens the Grovewarden in a surface forest.
