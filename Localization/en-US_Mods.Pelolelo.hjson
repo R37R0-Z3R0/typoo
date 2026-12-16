@@ -1,1 +1,259 @@
-PLACEHOLDER
+Items: {
+	LivingBarkChestplate: {
+		DisplayName: Living Bark Chestplate
+		Tooltip: ""
+	}
+
+	LivingBarkHelmet: {
+		DisplayName: Living Bark Helmet
+		Tooltip: ""
+	}
+
+	LivingBarkLeggings: {
+		DisplayName: Living Bark Leggings
+		Tooltip: ""
+	}
+
+	LivingBark: {
+		DisplayName: Living Bark
+		Tooltip: ""
+	}
+
+	RootFiber: {
+		DisplayName: Root Fiber
+		Tooltip: Fibers pulled from restless living roots.
+	}
+
+	WatcherTissue: {
+		DisplayName: Watcher Tissue
+		Tooltip: Living tissue taken from a watcher of Morveth.
+	}
+
+	VoidTissue: {
+		DisplayName: Void Tissue
+		Tooltip: Hollow matter left behind by Myrkrot's watchers.
+	}
+
+	PulseGeode: {
+		DisplayName: Pulse Geode
+		Tooltip: Increases defense by 2. After taking damage, grants knockback immunity for 3.5 seconds. 8 second cooldown.
+	}
+
+	ForgottenRootTablet: {
+		DisplayName: Forgotten Root Tablet
+		Tooltip: A cracked tablet from a shrine that remembers the first roots.
+	}
+
+	ForestGodLoreFragment: {
+		DisplayName: Forest God's First Echo
+		Tooltip: A fragment of living scripture dedicated to the god beneath the forest.
+	}
+
+	RootSealFragment: {
+		DisplayName: Root Seal Fragment
+		Tooltip: A broken piece of the first seal. Left-click to read.
+	}
+
+	InkWood: {
+		DisplayName: Ink Wood
+		Tooltip: ""
+	}
+
+	ForestGodTotem: {
+		DisplayName: Forest God Totem
+		Tooltip: A provisional shrine used to craft offerings of the living forest.
+	}
+
+	AwakenedBestiary: {
+		DisplayName: Awakened Bestiary
+		Tooltip: ""
+	}
+
+	BestiaryOfLivingInk: {
+		DisplayName: Bestiary Of Living Ink
+		Tooltip: Studies living ink while carried, slowly improving its summons.
+	}
+
+	CosmicCataclysm: {
+		DisplayName: Cosmic Cataclysm
+		Tooltip: ""
+	}
+
+	SapWand: {
+		DisplayName: Sap Wand
+		Tooltip: ""
+	}
+
+	AmberGoldenReaper: {
+		DisplayName: Amber Golden Reaper
+		Tooltip: ""
+	}
+
+	AmberPlatinumSickle: {
+		DisplayName: Amber Platinum Sickle
+		Tooltip: ""
+	}
+
+	AmethystGoldenReaper: {
+		DisplayName: Amethyst Golden Reaper
+		Tooltip: ""
+	}
+
+	AmethystPlatinumSickle: {
+		DisplayName: Amethyst Platinum Sickle
+		Tooltip: ""
+	}
+
+	DiamondGoldenReaper: {
+		DisplayName: Diamond Golden Reaper
+		Tooltip: ""
+	}
+
+	DiamondPlatinumSickle: {
+		DisplayName: Diamond Platinum Sickle
+		Tooltip: ""
+	}
+
+	EmeraldGoldenReaper: {
+		DisplayName: Emerald Golden Reaper
+		Tooltip: ""
+	}
+
+	EmeraldPlatinumSickle: {
+		DisplayName: Emerald Platinum Sickle
+		Tooltip: ""
+	}
+
+	EssenceOfTheGalaxy: {
+		DisplayName: Essence Of The Galaxy
+		Tooltip: ""
+	}
+
+	GoldenReaper: {
+		DisplayName: Golden Reaper
+		Tooltip: ""
+	}
+
+	LivingBarkBlade: {
+		DisplayName: Living Bark Blade
+		Tooltip: ""
+	}
+
+	PlatinumSickle: {
+		DisplayName: Platinum Sickle
+		Tooltip: ""
+	}
+
+	RootDagger: {
+		DisplayName: Root Dagger
+		Tooltip: A small thrown blade grown from living roots.
+	}
+
+	RubyGoldenReaper: {
+		DisplayName: Ruby Golden Reaper
+		Tooltip: ""
+	}
+
+	RubyPlatinumSickle: {
+		DisplayName: Ruby Platinum Sickle
+		Tooltip: ""
+	}
+
+	SapphireGoldenReaper: {
+		DisplayName: Sapphire Golden Reaper
+		Tooltip: ""
+	}
+
+	SapphirePlatinumSickle: {
+		DisplayName: Sapphire Platinum Sickle
+		Tooltip: ""
+	}
+
+	TopazGoldenReaper: {
+		DisplayName: Topaz Golden Reaper
+		Tooltip: ""
+	}
+
+	TopazPlatinumSickle: {
+		DisplayName: Topaz Platinum Sickle
+		Tooltip: ""
+	}
+
+	WoodSickle: {
+		DisplayName: Wood Sickle
+		Tooltip: ""
+	}
+
+	LivingBarkBow: {
+		DisplayName: Living Bark Bow
+		Tooltip: ""
+	}
+
+	DevWorldCleaver: {
+		DisplayName: Dev World Cleaver
+		Tooltip: Development item. Deals absurd damage for testing.
+	}
+
+	DevVineSnareRemote: {
+		DisplayName: Dev Vine Snare Remote
+		Tooltip: Development item. Applies Living Vine Snare to every hostile NPC on screen.
+	}
+
+	DevSpawnBanRemote: {
+		DisplayName: Dev Spawn Ban Remote
+		Tooltip: Development item. Opens a list that can ban or allow NPC spawns in this world.
+	}
+
+	GrovewardenSeed: {
+		DisplayName: Dormant Elder Acorn
+		Tooltip: Awakens the Grovewarden in a surface forest.
+	}
+
+	ForestGodOffering: {
+		DisplayName: Verdant Divine Offering
+		Tooltip: A heavy offering for the future Forest God encounter.
+	}
+}
+
+NPCs: {
+	FleshWatcher.DisplayName: Flesh Watcher
+	VoidWatcher.DisplayName: Void Watcher
+	Rootcrawler.DisplayName: Rootcrawler
+	Grovewarden.DisplayName: Grovewarden
+}
+
+Projectiles: {
+	CosmicBolt.DisplayName: Cosmic Bolt
+	InkOrb.DisplayName: Ink Orb
+	InkSkeleton.DisplayName: Ink Skeleton
+	InkZombie.DisplayName: Ink Zombie
+	LivingBarkArrow.DisplayName: Living Bark Arrow
+	SapSeed.DisplayName: Sap Seed
+	LivingBarkBladeThrust.DisplayName: Living Bark Blade Thrust
+	RootDaggerProjectile.DisplayName: Root Dagger Projectile
+	LivingVineSnare.DisplayName: Living Vine Snare
+	LivingLeaf.DisplayName: Living Leaf
+	SapGlob.DisplayName: Sap Glob
+	GroveAcorn.DisplayName: Grove Acorn
+	GroveLeafShard.DisplayName: Grove Leaf Shard
+	GroveVineGrip.DisplayName: Grove Vine Grip
+}
+
+Buffs: {
+	LivingVineSnare: {
+		DisplayName: Living Vine Snare
+		Description: Tangled vines hold this enemy in place.
+	}
+
+	RootedEcho: {
+		DisplayName: Rooted Echo
+		Description: Living roots remember the wound.
+	}
+
+	GroveVineRooted: {
+		DisplayName: Grove Rooted
+		Description: Forest vines pin your feet to the ground.
+	}
+}
+
+DamageClasses.VirelithRogueDamageClass.DisplayName: rogue damage
