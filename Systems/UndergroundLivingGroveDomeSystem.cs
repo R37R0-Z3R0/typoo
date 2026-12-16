@@ -1286,28 +1286,16 @@ namespace Pelolelo.Systems
 
             WorldGen.SquareTileFrame(x, y);
             ClearTileMechanics(tile);
-
-            // Se ainda nao virou o bloco pedido, nao deixa lixo de outro tile.
-            if (tile.HasTile && tile.TileType == TileID.Grass && tileType != TileID.Grass)
-            {
-                WorldGen.KillTile(x, y, noItem: true);
-                ClearTileMechanics(Framing.GetTileSafely(x, y));
-                return;
-            }
-
-            if (!tile.HasTile && tile.WallType != WallID.LivingLeaf)
-            {
-                WorldGen.PlaceWall(x, y, WallID.LivingLeaf);
-            }
+            tile.LiquidAmount = 0;
         }
 
         private static void ClearDomeWires(int centerX, int floorY)
         {
-            for (int offsetX = -DomeHalfWidth - 3; offsetX <= DomeHalfWidth + 3; offsetX++)
+            for (int offsetX = -DomeHalfWidth - 4; offsetX <= DomeHalfWidth + 4; offsetX++)
             {
-                for (int offsetY = -DomeHeight - 3; offsetY <= 2; offsetY++)
+                for (int offsetY = -DomeHeight - 4; offsetY <= 12; offsetY++)
                 {
-                    if (!IsInsideDome(offsetX, offsetY, 0.04f))
+                    if (!IsInsideDome(offsetX, offsetY, 0.10f))
                     {
                         continue;
                     }
