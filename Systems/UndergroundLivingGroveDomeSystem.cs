@@ -57,6 +57,26 @@ namespace Pelolelo.Systems
             return false;
         }
 
+        // Forca a cupula em qualquer lugar (inclusive na superficie).
+        // Usado pelo item de teste: nao exige caverna nem profundidade.
+        public static bool TrySummonDomeAt(int centerX, int floorY, out Point placedAt)
+        {
+            placedAt = Point.Zero;
+
+            centerX = Clamp(centerX, DomeHalfWidth + 24, Main.maxTilesX - DomeHalfWidth - 24);
+            floorY = Clamp(floorY, DomeHeight + 48, Main.maxTilesY - 60);
+
+            if (!WorldGen.InWorld(centerX - DomeHalfWidth, floorY - DomeHeight - 8, 30)
+                || !WorldGen.InWorld(centerX + DomeHalfWidth, floorY + 2, 30))
+            {
+                return false;
+            }
+
+            PlaceDome(centerX, floorY);
+            placedAt = new Point(centerX, floorY);
+            return true;
+        }
+
         private static bool TryPlaceDomeInNewWorld(out Point placedAt)
         {
             placedAt = Point.Zero;
