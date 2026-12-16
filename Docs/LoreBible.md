@@ -62,7 +62,18 @@ Todas as 17 divindades viram bosses do mod. Todas são pós-Parede de Carne (Har
 - **Selos:** existe **um selo por runa**. O selo quebra quando **todos os bosses daquela runa são mortos** (quando os ecos/servos suficientes são liberados).
 - Quando um selo quebra, aparece um efeito parecido com o dos **pilares do Terraria** quebrando.
 - O selo do Dumetum fica escondido: só é revelado mais para frente. Dumetum dorme dentro dele.
-- A **cúpula subterrânea do Living Grove** é um antigo templo onde as pessoas oravam para as runas e para as criaturas. Também é o lar do Dumetum.
+- A **cúpula subterrânea do Living Grove** é um antigo templo onde as pessoas oravam para as runas e para as criaturas (ver seção "Templo da Mata").
+
+## Templo da Mata (cúpula do Living Grove)
+
+Desenho do autor. A cúpula é um templo subterrâneo em honra à Runa da Mata (Dumetum). Era onde o povo antigo rezava por ele.
+
+- **Forma:** caverna em arco (meia-lua) com o chão reto.
+- **Teto:** teias de aranha e vinhas descendo.
+- **Chão:** dois laguinhos (na verdade, um de cada lado; um é um mini oásis como os do Terraria, com um banco ao lado), um girassol e árvores que cresceram de bolotas.
+- **No centro:** uma árvore oca, como as árvores ocas do Terraria. Ela é o templo em si. A árvore é só o templo, não é o Dumetum nem o corpo dele.
+- **Sala no alto da árvore:** um escritório, com mesa, cadeira e uma velinha.
+- O Dumetum não mora aqui: ele dorme no selo escondido, que só se revela mais para frente.
 
 ## O jogador é um eco
 
@@ -100,7 +111,7 @@ Todas as 17 divindades viram bosses do mod. Todas são pós-Parede de Carne (Har
 - **Vyr-Ath** → nome antigo de Dumetum.
 - **Vaelgor** → nome antigo de Myrkrot (usado em código antigo; ex.: tooltip do Void Tissue).
 - **FleshWatcher / VoidWatcher** → servos de Morveth e Myrkrot, Hardmode.
-- **Cúpula do Living Grove** → antigo templo de oração às runas; lar do Dumetum.
+- **Cúpula do Living Grove** → antigo templo de oração à Runa da Mata (Dumetum); ver "Templo da Mata".
 
 ## Reação do mundo quando uma runa cai (proposta técnica)
 
@@ -112,7 +123,7 @@ Todas as 17 divindades viram bosses do mod. Todas são pós-Parede de Carne (Har
 
 ## Perguntas em aberto (rodada 2)
 
-1. O selo do Dumetum só quebra quando todos os bosses da Mata morrem. O Grovewarden conta como um dos bosses da Mata, certo? Então o selo já começa enfraquecido no pré-Hardmode.
+1. (Respondido: sim, o Grovewarden conta como boss da Mata; o selo já começa rachado no pré-Hardmode.) O selo do Dumetum só quebra quando todos os bosses da Mata morrem.
 2. Quantos bosses cada runa tem? Ex.: a Mata tem só Grovewarden + Dumetum, ou mais guardiões intermediários?
 3. Depois do Hardmode, o jogador escolhe a ordem das runas (livre, tipo os pilares) ou segue uma ordem fixa?
 4. O Sagrado e a Parede de Carne: o Sagrado é inimigo? O Hallow do vanilla é a marca dele? O jogador luta contra o Sagrado como boss/facção no fim?
