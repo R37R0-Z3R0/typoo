@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Pelolelo.Systems;
 
 namespace Pelolelo.Projectiles.Bosses
 {
@@ -15,19 +16,21 @@ namespace Pelolelo.Projectiles.Bosses
 
         public override void SetDefaults()
         {
-            Projectile.width = 16;
-            Projectile.height = 16;
+            // Hitbox e escala maiores para a bolota ser bem visivel.
+            Projectile.width = 20;
+            Projectile.height = 20;
+            Projectile.scale = 1.3f;
             Projectile.hostile = true;
             Projectile.friendly = false;
             Projectile.penetrate = 1;
-            Projectile.timeLeft = 180;
+            Projectile.timeLeft = 240;
             Projectile.tileCollide = true;
             Projectile.ignoreWater = false;
         }
 
         public override void AI()
         {
-            Projectile.rotation += Projectile.velocity.X * 0.04f;
+            Projectile.rotation += Projectile.velocity.X * 0.06f;
             Projectile.velocity.Y = MathHelper.Clamp(Projectile.velocity.Y + 0.18f, -16f, 12f);
         }
 
@@ -90,6 +93,12 @@ namespace Pelolelo.Projectiles.Bosses
                 if (Main.tile[tileX, saplingBaseY].HasTile
                     && Main.tile[tileX, saplingBaseY].TileType == TileID.Saplings)
                 {
+                    // Se caiu abaixo da superficie, a muda cresce pelo nosso sistema.
+                    if (saplingBaseY > Main.worldSurface)
+                    {
+                        UndergroundAcornGrowthSystem.TrackSapling(tileX, saplingBaseY);
+                    }
+
                     // No multiplayer, avisa os clientes que a muda nasceu.
                     if (Main.netMode == NetmodeID.Server)
                     {
