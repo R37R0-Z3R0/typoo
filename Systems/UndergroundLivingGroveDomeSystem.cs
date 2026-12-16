@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Terraria.ObjectData;
 using Pelolelo.Items.Materials;
 using Pelolelo.Tiles.Furniture;
 
@@ -24,6 +25,10 @@ namespace Pelolelo.Systems
         // Mudas plantadas por bolota: no minimo 2.
         private const int MinSaplings = 2;
         private const int MaxSaplings = 4;
+
+        // Area da sala no topo da arvore: folhas nao podem invadir.
+        private static bool _protectTreeRoom;
+        private static Rectangle _treeRoomRect;
 
         public override void PostWorldGen()
         {
@@ -265,6 +270,7 @@ namespace Pelolelo.Systems
 
         private static void PlaceDome(int centerX, int floorY)
         {
+            _protectTreeRoom = false;
             ClearDomeInterior(centerX, floorY);
             PlaceDomeShell(centerX, floorY);
             PlaceStableForestFloor(centerX, floorY);
@@ -275,13 +281,15 @@ namespace Pelolelo.Systems
             List<int> pondCenters = PlacePonds(centerX, floorY);
 
             // O banco e o unico elemento fixo: fica sempre ao lado do primeiro lago.
+            int benchX = GetBenchX(centerX, pondCenters[0]);
             PlaceBenchBesidePond(centerX, floorY, pondCenters[0]);
 
-            PlaceSunflowers(centerX, floorY, pondCenters);
+            PlaceSunflowers(centerX, floorY, pondCenters, benchX);
             PlaceAcornSaplings(centerX, floorY, pondCenters);
             PlaceCobwebsAndVines(centerX, floorY);
             PlaceSmallDecorations(centerX, floorY, pondCenters);
             ClearDomeWires(centerX, floorY);
+            _protectTreeRoom = false;
         }
 
         private static void ClearDomeInterior(int centerX, int floorY)
@@ -336,9 +344,19 @@ namespace Pelolelo.Systems
 
             for (int offsetX = -DomeHalfWidth + 4; offsetX <= DomeHalfWidth - 4; offsetX++)
             {
-                int targetTopY = floorY + GetFloorNoise(offsetX);
-                int topY = Clamp(targetTopY, previousTopY - 1, previousTopY + 1);
                 int worldX = centerX + offsetX;
+                int topY;
+
+                // Debaixo da arvore central o chao fica reto, para o tronco encaixar.
+                if (System.Math.Abs(offsetX) <= 12)
+                {
+                    topY = floorY + 1;
+                }
+                else
+                {
+                    int targetTopY = floorY + GetFloorNoise(offsetX);
+                    topY = Clamp(targetTopY, previousTopY - 1, previousTopY + 1);
+                }
 
                 PlaceBlock(worldX, topY, TileID.Grass);
 
@@ -360,6 +378,14 @@ namespace Pelolelo.Systems
             int roomFloorY = floorY - TreeHeight;
             int roomTopY = roomFloorY - TreeRoomHeight;
             int ceilingY = roomTopY - 4;
+
+            // Protege a sala inteira para a copa de folhas nao cobrir os moveis.
+            _treeRoomRect = new Rectangle(
+                centerX - TreeRoomHalfWidth,
+                roomTopY,
+                TreeRoomHalfWidth * 2 + 1,
+                TreeRoomHeight + 1);
+            _protectTreeRoom = true;
 
             // 1. Tronco oco: do chao ate a sala.
             for (int y = roomFloorY; y <= floorY; y++)
@@ -476,24 +502,25 @@ namespace Pelolelo.Systems
 
         private static void PlaceOfficeFurniture(int centerX, int roomFloorY)
         {
-            // Mesa a esquerda, cadeira ao centro, vela em cima da mesa.
-            PlaceItemTile(centerX - 5, roomFloorY - 1, ItemID.LivingWoodTable);
-            PlaceItemTile(centerX - 2, roomFloorY - 1, ItemID.LivingWoodChair);
+            int tableTile = GetItemTileType(ItemID.LivingWoodTable, out int tableStyle);
+            int chairTile = GetItemTileType(ItemID.LivingWoodChair, out int chairStyle);
 
-            // A mesa ocupa duas linhas (roomFloorY-1 e roomFloorY-2),
-            // entao a vela fica na linha de cima da mesa (roomFloorY-3).
-            PlaceCandleOnTable(centerX - 5, roomFloorY - 3);
+            // Mesa a esquerda, cadeira ao lado e vela em cima da mesa.
+            PlaceFurnitureTile(tableTile, tableStyle, centerX - 5, roomFloorY, false);
+            PlaceFurnitureTile(chairTile, chairStyle, centerX - 2, roomFloorY, false);
+
+            // A vela apoia na linha de cima da mesa.
+            TileObjectData tableData = TileObjectData.GetTileData(tableTile, tableStyle);
+            int tableTopY = roomFloorY - (tableData != null ? tableData.Height : 2);
+            PlaceFurnitureTile(TileID.Candles, 0, centerX - 5, tableTopY, false);
         }
 
-        private static void PlaceCandleOnTable(int x, int y)
+        private static int GetItemTileType(int itemType, out int style)
         {
-            WorldGen.PlaceObject(x, y, TileID.Candles, mute: true, style: 0);
-
-            Tile candle = Framing.GetTileSafely(x, y);
-            if (!candle.HasTile || candle.TileType != TileID.Candles)
-            {
-                WorldGen.PlaceTile(x, y, TileID.Candles, mute: true, forced: true);
-            }
+            Item item = new Item();
+            item.SetDefaults(itemType);
+            style = item.placeStyle;
+            return item.createTile;
         }
 
         private static void PlaceBranchBlob(int startX, int startY, int direction, int length, int rise, int thickness)
@@ -518,10 +545,10 @@ namespace Pelolelo.Systems
 
         private static void PlaceRoots(int centerX, int floorY)
         {
-            PlaceRoot(centerX - 10, floorY + 1, -1, 22);
-            PlaceRoot(centerX + 10, floorY + 1, 1, 22);
-            PlaceRoot(centerX - 4, floorY + 1, -1, 14);
-            PlaceRoot(centerX + 4, floorY + 1, 1, 14);
+            PlaceRoot(centerX - 10, floorY + 2, -1, 22);
+            PlaceRoot(centerX + 10, floorY + 2, 1, 22);
+            PlaceRoot(centerX - 4, floorY + 2, -1, 14);
+            PlaceRoot(centerX + 4, floorY + 2, 1, 14);
         }
 
         private static void PlaceRoot(int startX, int startY, int direction, int length)
@@ -698,39 +725,44 @@ namespace Pelolelo.Systems
             Liquid.QuickWater(3);
         }
 
-        private static void PlaceBenchBesidePond(int centerX, int floorY, int pondCenterX)
+        private static int GetBenchX(int centerX, int pondCenterX)
         {
             // Lado do banco: o lado do lago voltado para o centro da cupula.
             int side = pondCenterX >= centerX ? -1 : 1;
-            int benchX = pondCenterX + side * 13;
+            return pondCenterX + side * 15;
+        }
+
+        private static void PlaceBenchBesidePond(int centerX, int floorY, int pondCenterX)
+        {
+            int benchX = GetBenchX(centerX, pondCenterX);
             int groundY = FindFloorY(centerX, floorY, benchX);
 
             if (groundY <= 0)
             {
-                groundY = floorY;
+                groundY = floorY + 1;
             }
 
-            ClearObjectSpace(benchX, groundY - 1, 3, 4);
-            WorldGen.PlaceObject(benchX, groundY - 1, TileID.Benches, mute: true, style: 0);
-
-            Tile bench = Framing.GetTileSafely(benchX, groundY - 1);
-            if (!bench.HasTile || bench.TileType != TileID.Benches)
-            {
-                WorldGen.PlaceTile(benchX, groundY - 1, TileID.Benches, mute: true, forced: true);
-            }
+            PlaceFurnitureTile(TileID.Benches, 0, benchX, groundY, true);
         }
 
-        private static void PlaceSunflowers(int centerX, int floorY, List<int> pondCenters)
+        private static void PlaceSunflowers(int centerX, int floorY, List<int> pondCenters, int benchX)
         {
             // No minimo 1 girassol, no maximo 2.
             int target = WorldGen.genRand.Next(1, 3);
             int placed = 0;
+            List<int> placedX = new List<int>();
 
             for (int attempts = 0; attempts < 120 && placed < target; attempts++)
             {
                 int x = centerX + WorldGen.genRand.Next(-DomeHalfWidth + 12, DomeHalfWidth - 12);
 
                 if (!IsSpotFree(centerX, x, pondCenters, 12))
+                {
+                    continue;
+                }
+
+                // Nao planta em cima do banco nem de outro girassol.
+                if (System.Math.Abs(x - benchX) < 10 || IsTooClose(placedX, x, 8))
                 {
                     continue;
                 }
@@ -742,13 +774,10 @@ namespace Pelolelo.Systems
                     continue;
                 }
 
-                ClearObjectSpace(x, groundY - 1, 2, 4);
-                WorldGen.PlaceObject(x, groundY - 1, TileID.Sunflower, mute: true);
-
-                Tile flower = Framing.GetTileSafely(x, groundY - 1);
-                if (flower.HasTile && flower.TileType == TileID.Sunflower)
+                if (PlaceFurnitureTile(TileID.Sunflower, 0, x, groundY, true))
                 {
                     placed++;
+                    placedX.Add(x);
                 }
             }
 
@@ -760,8 +789,7 @@ namespace Pelolelo.Systems
 
                 if (groundY > 0)
                 {
-                    ClearObjectSpace(fallbackX, groundY - 1, 2, 4);
-                    WorldGen.PlaceObject(fallbackX, groundY - 1, TileID.Sunflower, mute: true);
+                    PlaceFurnitureTile(TileID.Sunflower, 0, fallbackX, groundY, true);
                 }
             }
         }
@@ -846,6 +874,19 @@ namespace Pelolelo.Systems
             // Avisa o sistema de crescimento que esta muda foi plantada por bolota.
             UndergroundAcornGrowthSystem.TrackSapling(x, baseY);
             return true;
+        }
+
+        private static bool IsTooClose(List<int> positions, int x, int minDistance)
+        {
+            for (int i = 0; i < positions.Count; i++)
+            {
+                if (System.Math.Abs(positions[i] - x) < minDistance)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool IsSpotFree(int centerX, int worldX, List<int> pondCenters, int minDistanceToPond)
@@ -971,7 +1012,18 @@ namespace Pelolelo.Systems
 
         private static void PlaceCanopyChest(int chestX, int floorY)
         {
-            int chestIndex = WorldGen.PlaceChest(chestX, floorY - 2, (ushort)TileID.Containers, false, NormalChestStyle);
+            // O bau ocupa 2x2. O PlaceChest usa o canto inferior esquerdo:
+            // a linha do chao e floorY, entao o canto de baixo do bau fica em floorY - 1.
+            for (int x = chestX - 1; x <= chestX + 2; x++)
+            {
+                for (int y = floorY - 3; y <= floorY - 1; y++)
+                {
+                    WorldGen.KillTile(x, y, noItem: true);
+                    ClearTileMechanics(Framing.GetTileSafely(x, y));
+                }
+            }
+
+            int chestIndex = WorldGen.PlaceChest(chestX, floorY - 1, (ushort)TileID.Containers, false, NormalChestStyle);
 
             if (chestIndex < 0)
             {
@@ -1032,35 +1084,82 @@ namespace Pelolelo.Systems
             return -1;
         }
 
-        private static void PlaceItemTile(int x, int y, int itemType)
+        private static void FlattenGrassPatch(int leftX, int floorY, int width, int clearHeight)
         {
-            if (y <= 0)
+            for (int x = leftX; x < leftX + width; x++)
             {
-                return;
-            }
-
-            Item furniture = new Item();
-            furniture.SetDefaults(itemType);
-
-            if (furniture.createTile < TileID.Dirt)
-            {
-                return;
-            }
-
-            ClearObjectSpace(x, y, 2, 4);
-            WorldGen.PlaceObject(x, y, furniture.createTile, mute: true, style: furniture.placeStyle);
-        }
-
-        private static void ClearObjectSpace(int centerX, int bottomY, int halfWidth, int height)
-        {
-            for (int x = centerX - halfWidth; x <= centerX + halfWidth; x++)
-            {
-                for (int y = bottomY - height + 1; y <= bottomY; y++)
+                for (int y = floorY - clearHeight; y <= floorY - 1; y++)
                 {
                     WorldGen.KillTile(x, y, noItem: true);
                     ClearTileMechanics(Framing.GetTileSafely(x, y));
                 }
+
+                PlaceBlock(x, floorY, TileID.Grass);
+
+                for (int y = floorY + 1; y <= floorY + 4; y++)
+                {
+                    if (!Framing.GetTileSafely(x, y).HasTile)
+                    {
+                        PlaceBlock(x, y, TileID.Dirt);
+                    }
+                }
             }
+        }
+
+        // Coloca moveis/plantas usando o ponto de origem correto do jogo.
+        // centerX e o centro horizontal do objeto; supportY e a linha solida de apoio.
+        private static bool PlaceFurnitureTile(int tileType, int style, int centerX, int supportY, bool grassFloor)
+        {
+            if (tileType < TileID.Dirt)
+            {
+                return false;
+            }
+
+            TileObjectData data = TileObjectData.GetTileData(tileType, style);
+
+            if (data == null)
+            {
+                return false;
+            }
+
+            int leftX = centerX - data.Width / 2;
+            int topY = supportY - data.Height;
+
+            if (grassFloor)
+            {
+                FlattenGrassPatch(leftX - 1, supportY, data.Width + 2, data.Height + 4);
+            }
+            else
+            {
+                for (int x = leftX - 1; x <= leftX + data.Width; x++)
+                {
+                    for (int y = supportY - data.Height - 2; y <= supportY - 1; y++)
+                    {
+                        WorldGen.KillTile(x, y, noItem: true);
+                        ClearTileMechanics(Framing.GetTileSafely(x, y));
+                    }
+                }
+            }
+
+            int originX = leftX + data.Origin.X;
+            int originY = topY + data.Origin.Y;
+
+            WorldGen.PlaceObject(originX, originY, tileType, mute: true, style: style);
+
+            for (int x = leftX; x < leftX + data.Width; x++)
+            {
+                for (int y = topY; y < topY + data.Height; y++)
+                {
+                    Tile placed = Framing.GetTileSafely(x, y);
+
+                    if (placed.HasTile && placed.TileType == tileType)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         private static void PlaceWoodBlob(int centerX, int centerY, int radiusX, int radiusY)
@@ -1149,11 +1248,33 @@ namespace Pelolelo.Systems
                 return;
             }
 
+            // Folhas nao podem invadir a sala do topo da arvore.
+            if (_protectTreeRoom && tileType == TileID.LeafBlock && _treeRoomRect.Contains(x, y))
+            {
+                return;
+            }
+
             WorldGen.KillTile(x, y, noItem: true);
+
+            // O Terraria so deixa colocar grama em cima de terra:
+            // a terra precisa existir antes, senao a grama nao entra.
+            if (tileType == TileID.Grass)
+            {
+                WorldGen.PlaceTile(x, y, TileID.Dirt, mute: true, forced: true);
+            }
+
             WorldGen.PlaceTile(x, y, tileType, mute: true, forced: true);
-            WorldGen.SquareTileFrame(x, y);
 
             Tile tile = Framing.GetTileSafely(x, y);
+
+            if (tileType == TileID.Grass && (!tile.HasTile || tile.TileType != TileID.Grass))
+            {
+                WorldGen.PlaceTile(x, y, TileID.Dirt, mute: true, forced: true);
+                WorldGen.PlaceTile(x, y, tileType, mute: true, forced: true);
+                tile = Framing.GetTileSafely(x, y);
+            }
+
+            WorldGen.SquareTileFrame(x, y);
             ClearTileMechanics(tile);
             tile.LiquidAmount = 0;
         }
