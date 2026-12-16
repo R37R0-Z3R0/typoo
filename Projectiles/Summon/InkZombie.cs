@@ -13,10 +13,12 @@ namespace Pelolelo.Projectiles
         private const float WalkSpeed = 1.25f;
         private const float Gravity = 0.35f;
         private const float MaxFallSpeed = 10f;
-        private const float JumpSpeed = 7.2f;
-        private const float TallJumpSpeed = 8.8f;
+        private const float JumpSpeed = 7.6f;      // pula um bloco
+        private const float TallJumpSpeed = 9.4f;  // pula dois blocos ou mais
         private const float VisualGroundLift = 4f;
         private const int StepHeight = 16;
+        private const int TileSize = 16;
+        private const int MaxProbeTiles = 6;
 
         // Caminho da textura dentro de Assets.
         public override string Texture =>
@@ -76,9 +78,20 @@ namespace Pelolelo.Projectiles
 
         public override void AI()
         {
-            if (Projectile.wet)
+            // Tinta some em qualquer liquido.
+            if (Projectile.wet
+                || Projectile.lavaWet
+                || Projectile.honeyWet
+                || Projectile.shimmerWet)
             {
-                Projectile.Kill();
+                Evaporate();
+                return;
+            }
+
+            // Tinta tambem evapora quando esta chovendo e ela esta exposta ao ceu.
+            if (IsExposedToRain())
+            {
+                Evaporate();
                 return;
             }
 
@@ -87,7 +100,60 @@ namespace Pelolelo.Projectiles
 
             NPC target = FindTarget();
             UpdateDirection(target);
-            ApplyGroundMovement(target);
+            ApplyGroundMovement();
+        }
+
+        private void Evaporate()
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                Dust.NewDust(
+                    Projectile.position,
+                    Projectile.width,
+                    Projectile.height,
+                    DustID.Smoke,
+                    Main.rand.NextFloat(-1.5f, 1.5f),
+                    Main.rand.NextFloat(-2f, -0.5f),
+                    120,
+                    default,
+                    1.1f
+                );
+            }
+
+            Projectile.Kill();
+        }
+
+        private bool IsExposedToRain()
+        {
+            if (!Main.raining)
+            {
+                return false;
+            }
+
+            int tileX = (int)(Projectile.Center.X / TileSize);
+            int tileY = (int)(Projectile.Top.Y / TileSize);
+
+            if (!WorldGen.InWorld(tileX, tileY, 2))
+            {
+                return false;
+            }
+
+            // Sobe na mesma coluna. Se achar um bloco solido, tem teto: a chuva nao pega.
+            while (tileY > 10)
+            {
+                Tile tile = Main.tile[tileX, tileY];
+
+                if (tile.HasTile
+                    && Main.tileSolid[tile.TileType]
+                    && !Main.tileSolidTop[tile.TileType])
+                {
+                    return false;
+                }
+
+                tileY--;
+            }
+
+            return true;
         }
 
         private void AnimateWalking()
@@ -142,7 +208,7 @@ namespace Pelolelo.Projectiles
             Projectile.spriteDirection = -Projectile.direction;
         }
 
-        private void ApplyGroundMovement(NPC target)
+        private void ApplyGroundMovement()
         {
             bool onGround = IsOnGround();
 
@@ -150,8 +216,12 @@ namespace Pelolelo.Projectiles
 
             if (onGround)
             {
-                Projectile.velocity.Y = 0f;
-                HandleObstacle(target);
+                if (Projectile.velocity.Y > 0f)
+                {
+                    Projectile.velocity.Y = 0f;
+                }
+
+                HandleObstacle();
             }
 
             Projectile.velocity.Y += Gravity;
@@ -188,23 +258,62 @@ namespace Pelolelo.Projectiles
             ResolveTileOverlap();
         }
 
-        private void HandleObstacle(NPC target)
+        private void HandleObstacle()
         {
-            bool footBlocked = IsSolidAt(FrontProbe(6f));
-            bool bodyBlocked = IsSolidAt(FrontProbe(24f));
-            bool headBlocked = IsSolidAt(FrontProbe(42f));
-            bool targetIsHigher = target != null && target.Bottom.Y < Projectile.Bottom.Y - 20f;
+            // Olha a coluna de tiles logo a frente da hitbox.
+            float frontX = Projectile.Center.X
+                + Projectile.direction * (Projectile.width / 2f + 6f);
+            int obstacleHeight = MeasureObstacleHeight(frontX);
 
-            if (footBlocked && !bodyBlocked)
+            if (obstacleHeight <= 0)
             {
-                TryStepUp();
                 return;
             }
 
-            if (bodyBlocked || headBlocked || targetIsHigher)
+            // Bloco de um tile: sobe direto, sem pulo.
+            if (obstacleHeight <= StepHeight && TryStepUp())
             {
-                Projectile.velocity.Y = headBlocked ? -TallJumpSpeed : -JumpSpeed;
+                return;
             }
+
+            // Bloco mais alto: pula. Dois blocos ou mais exigem o pulo alto.
+            Projectile.velocity.Y = obstacleHeight > StepHeight
+                ? -TallJumpSpeed
+                : -JumpSpeed;
+        }
+
+        // Conta quantos tiles solidos seguidos existem na coluna da frente,
+        // comecando na altura dos pes do summon.
+        private int MeasureObstacleHeight(float frontX)
+        {
+            int tileX = (int)(frontX / TileSize);
+            int feetTileY = (int)((Projectile.Bottom.Y - 1f) / TileSize);
+
+            if (!WorldGen.InWorld(tileX, feetTileY, 2))
+            {
+                return 0;
+            }
+
+            if (!IsSolidTile(tileX, feetTileY))
+            {
+                return 0;
+            }
+
+            int height = 0;
+
+            for (int step = 0; step < MaxProbeTiles; step++)
+            {
+                int tileY = feetTileY - step;
+
+                if (!WorldGen.InWorld(tileX, tileY, 2) || !IsSolidTile(tileX, tileY))
+                {
+                    break;
+                }
+
+                height += TileSize;
+            }
+
+            return height;
         }
 
         private bool TryStepUp()
@@ -227,17 +336,9 @@ namespace Pelolelo.Projectiles
             return Collision.SolidCollision(checkPosition, Projectile.width, Projectile.height);
         }
 
-        private Vector2 FrontProbe(float heightFromBottom)
+        private static bool IsSolidTile(int tileX, int tileY)
         {
-            float x = Projectile.Center.X + Projectile.direction * (Projectile.width / 2f + 4f);
-            float y = Projectile.Bottom.Y - heightFromBottom;
-            return new Vector2(x, y);
-        }
-
-        private static bool IsSolidAt(Vector2 worldPosition)
-        {
-            Point tilePoint = worldPosition.ToTileCoordinates();
-            Tile tile = Framing.GetTileSafely(tilePoint.X, tilePoint.Y);
+            Tile tile = Framing.GetTileSafely(tileX, tileY);
 
             return tile.HasTile &&
                 Main.tileSolid[tile.TileType] &&
