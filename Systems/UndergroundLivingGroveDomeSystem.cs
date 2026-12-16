@@ -16,6 +16,14 @@ namespace Pelolelo.Systems
         private const int DungeonAvoidanceTiles = 320;
         private const int NormalChestStyle = 0;
 
+        // Bioma de superficie: o domo nasce no Overworld, num pedaco plano de floresta.
+        private const int SurfaceEdgeMargin = 300;
+        private const int SurfaceSpawnAvoidTiles = 120;
+        private const int SurfaceMaxHeightVariation = 6;
+        private const int SurfaceScanStep = 4;
+        private const int SurfaceGroundSearchAbove = 90;
+        private const int SurfaceGroundSearchBelow = 140;
+
         // Arvore oca central (um pouco maior que a arvore oca vanilla).
         private const int TreeHeight = 40;
         private const int TreeRoomHeight = 10;
@@ -77,35 +85,129 @@ namespace Pelolelo.Systems
                 return false;
             }
 
-            PlaceDome(centerX, floorY);
+            // Na superficie o domo fica com a casca de grama virada para fora.
+            bool surfaceDome = floorY <= (int)Main.worldSurface + 40;
+            PlaceDome(centerX, floorY, surfaceDome);
             placedAt = new Point(centerX, floorY);
             return true;
         }
 
+        // No mundo novo o bioma nasce na superficie (Overworld), como um bioma de superficie.
         private static bool TryPlaceDomeInNewWorld(out Point placedAt)
         {
             placedAt = Point.Zero;
 
-            int minY = GetPreferredDomeMinY();
-            int maxY = GetPreferredDomeMaxY();
-
-            if (maxY <= minY)
+            for (int attempts = 0; attempts < 6000; attempts++)
             {
-                maxY = minY + 120;
-            }
+                int centerX = WorldGen.genRand.Next(SurfaceEdgeMargin, Main.maxTilesX - SurfaceEdgeMargin);
 
-            for (int attempts = 0; attempts < 7000; attempts++)
-            {
-                int centerX = WorldGen.genRand.Next(300, Main.maxTilesX - 300);
-                int floorY = WorldGen.genRand.Next(minY, maxY);
-
-                if (TryPlaceDomeAtWorldgen(centerX, floorY, out placedAt))
+                if (System.Math.Abs(centerX - Main.spawnTileX) < SurfaceSpawnAvoidTiles)
                 {
-                    return true;
+                    continue;
                 }
+
+                if (IsTooCloseToDungeon(centerX))
+                {
+                    continue;
+                }
+
+                if (!TryFindSurfaceFloor(centerX, out int floorY))
+                {
+                    continue;
+                }
+
+                PlaceDome(centerX, floorY, surfaceDome: true);
+                placedAt = new Point(centerX, floorY);
+                return true;
             }
 
             return false;
+        }
+
+        // Procura um pedaco plano de floresta na superficie para o domo caber direito.
+        private static bool TryFindSurfaceFloor(int centerX, out int floorY)
+        {
+            floorY = 0;
+
+            int halfSpan = DomeHalfWidth + 14;
+            int left = centerX - halfSpan;
+            int right = centerX + halfSpan;
+            int searchTop = System.Math.Max(60, (int)Main.worldSurface - SurfaceGroundSearchAbove);
+            int searchBottom = (int)Main.worldSurface + SurfaceGroundSearchBelow;
+
+            if (!WorldGen.InWorld(left, searchTop, 20) || !WorldGen.InWorld(right, searchBottom, 20))
+            {
+                return false;
+            }
+
+            int minY = int.MaxValue;
+            int maxY = int.MinValue;
+            int sumY = 0;
+            int samples = 0;
+
+            for (int x = left; x <= right; x += SurfaceScanStep)
+            {
+                int surfaceY = -1;
+
+                for (int y = searchTop; y <= searchBottom; y++)
+                {
+                    Tile tile = Framing.GetTileSafely(x, y);
+
+                    if (!tile.HasTile || !Main.tileSolid[tile.TileType] || Main.tileSolidTop[tile.TileType])
+                    {
+                        continue;
+                    }
+
+                    if (TileID.Sets.IsATreeTrunk[tile.TileType])
+                    {
+                        continue;
+                    }
+
+                    surfaceY = y;
+                    break;
+                }
+
+                if (surfaceY < 0)
+                {
+                    return false;
+                }
+
+                ushort groundType = Framing.GetTileSafely(x, surfaceY).TileType;
+
+                // So aceita chao de floresta comum (grama ou terra), nunca deserto, neve, jungle ou corrupcao.
+                if (groundType != TileID.Grass && groundType != TileID.Dirt)
+                {
+                    return false;
+                }
+
+                for (int y = surfaceY - 8; y < surfaceY; y++)
+                {
+                    if (Framing.GetTileSafely(x, y).LiquidAmount > 0)
+                    {
+                        return false;
+                    }
+                }
+
+                minY = System.Math.Min(minY, surfaceY);
+                maxY = System.Math.Max(maxY, surfaceY);
+                sumY += surfaceY;
+                samples++;
+            }
+
+            if (samples == 0 || maxY - minY > SurfaceMaxHeightVariation)
+            {
+                return false;
+            }
+
+            floorY = sumY / samples;
+
+            // O domo inteiro precisa caber no mundo.
+            if (floorY - DomeHeight - 12 < 40 || floorY + 30 >= Main.maxTilesY)
+            {
+                return false;
+            }
+
+            return true;
         }
 
         private static bool TryPlaceDomeAtWorldgen(int centerX, int floorY, out Point placedAt)
@@ -117,7 +219,7 @@ namespace Pelolelo.Systems
                 return false;
             }
 
-            PlaceDome(centerX, floorY);
+            PlaceDome(centerX, floorY, surfaceDome: false);
             placedAt = new Point(centerX, floorY);
             return true;
         }
@@ -268,11 +370,11 @@ namespace Pelolelo.Systems
             return (int)Main.rockLayer + 140;
         }
 
-        private static void PlaceDome(int centerX, int floorY)
+        private static void PlaceDome(int centerX, int floorY, bool surfaceDome)
         {
             _protectTreeRoom = false;
             ClearDomeInterior(centerX, floorY);
-            PlaceDomeShell(centerX, floorY);
+            PlaceDomeShell(centerX, floorY, surfaceDome);
             PlaceStableForestFloor(centerX, floorY);
             PlaceCentralHollowTree(centerX, floorY);
             PlaceRoots(centerX, floorY);
@@ -290,6 +392,9 @@ namespace Pelolelo.Systems
             PlaceSmallDecorations(centerX, floorY, pondCenters);
             ClearDomeWires(centerX, floorY);
             _protectTreeRoom = false;
+
+            // Guarda onde o bioma nasceu (usado pelo bioma de superficie e pelo save).
+            VirelithWorldSystem.SetLivingGroveDome(centerX, floorY);
         }
 
         private static void ClearDomeInterior(int centerX, int floorY)
@@ -318,7 +423,7 @@ namespace Pelolelo.Systems
             }
         }
 
-        private static void PlaceDomeShell(int centerX, int floorY)
+        private static void PlaceDomeShell(int centerX, int floorY, bool surfaceDome)
         {
             for (int offsetX = -DomeHalfWidth - 3; offsetX <= DomeHalfWidth + 3; offsetX++)
             {
@@ -332,31 +437,32 @@ namespace Pelolelo.Systems
                         continue;
                     }
 
-                    int tileType = offsetY > -8 ? TileID.Grass : TileID.Dirt;
+                    int tileType;
+
+                    if (surfaceDome)
+                    {
+                        // Na superficie a casca de fora e de grama, como um morrinho gramado.
+                        tileType = normalized >= 1f ? TileID.Grass : TileID.Dirt;
+                    }
+                    else
+                    {
+                        tileType = offsetY > -8 ? TileID.Grass : TileID.Dirt;
+                    }
+
                     PlaceBlock(centerX + offsetX, floorY + offsetY, tileType);
                 }
             }
         }
 
+        // Chao liso: todas as colunas do bioma ficam no mesmo nivel (floorY + 1).
         private static void PlaceStableForestFloor(int centerX, int floorY)
         {
-            int previousTopY = floorY;
+            int topY = floorY + 1;
+            int halfWidth = DomeHalfWidth + 2;
 
-            for (int offsetX = -DomeHalfWidth + 4; offsetX <= DomeHalfWidth - 4; offsetX++)
+            for (int offsetX = -halfWidth; offsetX <= halfWidth; offsetX++)
             {
                 int worldX = centerX + offsetX;
-                int topY;
-
-                // Debaixo da arvore central o chao fica reto, para o tronco encaixar.
-                if (System.Math.Abs(offsetX) <= 12)
-                {
-                    topY = floorY + 1;
-                }
-                else
-                {
-                    int targetTopY = floorY + GetFloorNoise(offsetX);
-                    topY = Clamp(targetTopY, previousTopY - 1, previousTopY + 1);
-                }
 
                 PlaceBlock(worldX, topY, TileID.Grass);
 
@@ -364,8 +470,6 @@ namespace Pelolelo.Systems
                 {
                     PlaceBlock(worldX, y, y <= topY + 4 ? TileID.Dirt : TileID.Stone);
                 }
-
-                previousTopY = topY;
             }
         }
 
@@ -681,18 +785,19 @@ namespace Pelolelo.Systems
 
         private static void PlacePond(int pondCenterX, int floorY, int pondHalfWidth, int pondDepth)
         {
+            // O chao liso fica em floorY + 1; a borda do lago usa o mesmo nivel.
+            int floorTopY = floorY + 1;
             int pondSurfaceY = floorY + 1;
 
             for (int offsetX = -pondHalfWidth - 2; offsetX <= pondHalfWidth + 2; offsetX++)
             {
                 int x = pondCenterX + offsetX;
-                int rimY = floorY;
 
                 if (System.Math.Abs(offsetX) > pondHalfWidth)
                 {
-                    PlaceBlock(x, rimY, TileID.Grass);
+                    PlaceBlock(x, floorTopY, TileID.Grass);
 
-                    for (int y = rimY + 1; y <= floorY + pondDepth + 2; y++)
+                    for (int y = floorTopY + 1; y <= floorY + pondDepth + 2; y++)
                     {
                         PlaceBlock(x, y, TileID.Dirt);
                     }
@@ -703,17 +808,26 @@ namespace Pelolelo.Systems
                 int depthHere = pondDepth - System.Math.Abs(offsetX) / 4;
                 int bottomY = pondSurfaceY + depthHere;
 
-                WorldGen.KillTile(x, floorY, noItem: true);
+                WorldGen.KillTile(x, floorTopY - 1, noItem: true);
+                ClearTileMechanics(Framing.GetTileSafely(x, floorTopY - 1));
 
-                for (int y = pondSurfaceY; y <= bottomY; y++)
+                for (int y = pondSurfaceY; y <= bottomY + 2; y++)
                 {
-                    WorldGen.KillTile(x, y, noItem: true);
-                    WorldGen.KillWall(x, y);
-                    WorldGen.PlaceWall(x, y, WallID.LivingLeaf);
-
-                    if (y < bottomY)
+                    if (y <= bottomY)
                     {
-                        SetWater(x, y);
+                        WorldGen.KillTile(x, y, noItem: true);
+                        WorldGen.KillWall(x, y);
+                        WorldGen.PlaceWall(x, y, WallID.LivingLeaf);
+                        ClearTileMechanics(Framing.GetTileSafely(x, y));
+
+                        if (y < bottomY)
+                        {
+                            SetWater(x, y);
+                        }
+                        else
+                        {
+                            PlaceBlock(x, y, TileID.Dirt);
+                        }
                     }
                     else
                     {
@@ -804,7 +918,8 @@ namespace Pelolelo.Systems
             {
                 int x = centerX + WorldGen.genRand.Next(-DomeHalfWidth + 14, DomeHalfWidth - 14);
 
-                if (!IsSpotFree(centerX, x, pondCenters, 12))
+                // Longe do tronco central: a arvore normal precisa de 5 tiles livres de largura.
+                if (!IsSpotFree(centerX, x, pondCenters, 12, 17))
                 {
                     continue;
                 }
@@ -828,7 +943,7 @@ namespace Pelolelo.Systems
             {
                 int x = centerX + fallbackOffsets[i];
 
-                if (!IsSpotFree(centerX, x, pondCenters, 8))
+                if (!IsSpotFree(centerX, x, pondCenters, 8, 17))
                 {
                     continue;
                 }
@@ -871,9 +986,28 @@ namespace Pelolelo.Systems
 
             WorldGen.SquareTileFrame(x, baseY);
 
+            // Arvore normal do Terraria nao cresce com parede atras da muda.
+            ClearWallsForTree(x, baseY);
+
             // Avisa o sistema de crescimento que esta muda foi plantada por bolota.
             UndergroundAcornGrowthSystem.TrackSapling(x, baseY);
             return true;
+        }
+
+        private static void ClearWallsForTree(int x, int baseY)
+        {
+            for (int y = baseY - 3; y <= baseY; y++)
+            {
+                if (!WorldGen.InWorld(x, y, 5))
+                {
+                    continue;
+                }
+
+                if (Framing.GetTileSafely(x, y).WallType != 0)
+                {
+                    WorldGen.KillWall(x, y);
+                }
+            }
         }
 
         private static bool IsTooClose(List<int> positions, int x, int minDistance)
@@ -889,10 +1023,10 @@ namespace Pelolelo.Systems
             return false;
         }
 
-        private static bool IsSpotFree(int centerX, int worldX, List<int> pondCenters, int minDistanceToPond)
+        private static bool IsSpotFree(int centerX, int worldX, List<int> pondCenters, int minDistanceToPond, int minCenterDistance = 11)
         {
             // Nao planta em cima do tronco da arvore central.
-            if (System.Math.Abs(worldX - centerX) < 11)
+            if (System.Math.Abs(worldX - centerX) < minCenterDistance)
             {
                 return false;
             }
@@ -1204,18 +1338,6 @@ namespace Pelolelo.Systems
             float noise = ((hash & 1023) / 1023f) - 0.5f;
             float verticalWeight = offsetY < -8 ? 1f : 0.25f;
             return noise * 0.08f * verticalWeight;
-        }
-
-        private static int GetFloorNoise(int offsetX)
-        {
-            int hash;
-            unchecked
-            {
-                hash = offsetX * 92821;
-                hash ^= hash >> 11;
-            }
-
-            return ((hash & 0x7fffffff) % 5) - 2;
         }
 
         private static int Clamp(int value, int min, int max)
