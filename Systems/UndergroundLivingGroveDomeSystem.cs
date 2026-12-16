@@ -11,13 +11,13 @@ namespace Pelolelo.Systems
     public class UndergroundLivingGroveDomeSystem : ModSystem
     {
         private const int DomeHalfWidth = 74;
-        private const int DomeHeight = 54;
+        private const int DomeHeight = 74;
         private const int DungeonAvoidanceTiles = 320;
         private const int NormalChestStyle = 0;
 
         // Arvore oca central (um pouco maior que a arvore oca vanilla).
-        private const int TreeHeight = 46;
-        private const int TreeRoomHeight = 11;
+        private const int TreeHeight = 40;
+        private const int TreeRoomHeight = 10;
         private const int TreeRoomHalfWidth = 10;
         private const int TreeHollowHalfWidth = 4;
 
@@ -339,7 +339,7 @@ namespace Pelolelo.Systems
         {
             int roomFloorY = floorY - TreeHeight;
             int roomTopY = roomFloorY - TreeRoomHeight;
-            int ceilingY = roomTopY - 8;
+            int ceilingY = roomTopY - 4;
 
             // 1. Tronco oco: do chao ate a sala.
             for (int y = roomFloorY; y <= floorY; y++)
@@ -406,8 +406,8 @@ namespace Pelolelo.Systems
             PlaceCanopyChest(centerX + TreeRoomHalfWidth - 5, roomFloorY);
 
             // 7. Teto de folhas e galhos acima da sala.
-            PlaceBranchBlob(centerX - 4, ceilingY + 4, -1, 18, -4, 3);
-            PlaceBranchBlob(centerX + 4, ceilingY + 4, 1, 18, -4, 3);
+            PlaceBranchBlob(centerX - 4, ceilingY + 2, -1, 16, -2, 3);
+            PlaceBranchBlob(centerX + 4, ceilingY + 2, 1, 16, -2, 3);
         }
 
         private static int GetTrunkOuterHalfWidth(float progress)
@@ -517,7 +517,7 @@ namespace Pelolelo.Systems
         private static void PlaceCanopy(int centerX, int floorY)
         {
             int roomTopY = floorY - TreeHeight - TreeRoomHeight;
-            int canopyCenterY = roomTopY - 8;
+            int canopyCenterY = roomTopY - 6;
 
             // Copa grande de folhas ao redor do topo da arvore.
             PlaceTreeCanopy(centerX, canopyCenterY);
@@ -525,14 +525,14 @@ namespace Pelolelo.Systems
             // Folhas garantidas em volta da sala para parecer copa.
             PlaceLeafBlob(centerX - TreeRoomHalfWidth - 4, roomTopY - 3, 8, 6);
             PlaceLeafBlob(centerX + TreeRoomHalfWidth + 4, roomTopY - 3, 8, 6);
-            PlaceLeafBlob(centerX, roomTopY - 8, 14, 6);
+            PlaceLeafBlob(centerX, roomTopY - 7, 14, 5);
         }
 
         private static void PlaceTreeCanopy(int centerX, int centerY)
         {
-            for (int offsetY = -22; offsetY <= 16; offsetY++)
+            for (int offsetY = -14; offsetY <= 16; offsetY++)
             {
-                float progress = (offsetY + 22) / 38f;
+                float progress = (offsetY + 14) / 30f;
                 float rowWidth = 6f + (float)System.Math.Sin(progress * System.Math.PI) * 26f;
 
                 if (progress < 0.22f)
