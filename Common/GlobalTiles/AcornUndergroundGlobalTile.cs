@@ -9,7 +9,7 @@ namespace Pelolelo.Common.GlobalTiles
     // do UndergroundAcornGrowthSystem e cresce mesmo debaixo da terra.
     public class AcornUndergroundGlobalTile : GlobalTile
     {
-        public override void PlaceInWorld(int i, int j, Item item)
+        public override void PlaceInWorld(int i, int j, int type, Item item)
         {
             if (Main.netMode == NetmodeID.MultiplayerClient || item == null || item.type != ItemID.Acorn)
             {
