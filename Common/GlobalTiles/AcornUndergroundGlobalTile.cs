@@ -5,8 +5,9 @@ using Terraria.ModLoader;
 
 namespace Pelolelo.Common.GlobalTiles
 {
-    // Quando o jogador planta uma bolota abaixo da superficie, a muda entra na lista
-    // do UndergroundAcornGrowthSystem e cresce mesmo debaixo da terra.
+    // Quando o jogador planta uma bolota abaixo da superficie, ou dentro do domo
+    // (parede atras da muda impede a arvore normal), a muda entra na lista
+    // do UndergroundAcornGrowthSystem e cresce mesmo assim.
     public class AcornUndergroundGlobalTile : GlobalTile
     {
         public override void PlaceInWorld(int i, int j, int type, Item item)
@@ -16,7 +17,11 @@ namespace Pelolelo.Common.GlobalTiles
                 return;
             }
 
-            if (j <= Main.worldSurface)
+            bool underground = j > Main.worldSurface;
+            bool wallBlocksGrowth = UndergroundAcornGrowthSystem.IsGrowthBlockingWall(Framing.GetTileSafely(i, j).WallType)
+                || UndergroundAcornGrowthSystem.IsGrowthBlockingWall(Framing.GetTileSafely(i, j - 1).WallType);
+
+            if (!underground && !wallBlocksGrowth)
             {
                 return;
             }
