@@ -17,9 +17,9 @@ namespace Pelolelo.NPCs.Bosses
     {
         // ----- Sprite -----
         // A imagem Grovewarden.png tem 128 x 768 = 6 quadros de 128 x 128.
-        private const int FrameWidth = 128;
-        private const int FrameHeight = 128;
-        private const int FrameCount = 6;
+        private const int FrameWidth = 60;
+        private const int FrameHeight = 90;
+        private const int FrameCount = 5;
         private const int ChaseTicksPerFrame = 10;
 
         // Textura da animacao de entrada (6 quadros de 128 x 128).
