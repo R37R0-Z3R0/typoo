@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xna.Framework;
 using Pelolelo.NPCs.Bosses;
 using Terraria;
@@ -7,11 +8,18 @@ using Terraria.ModLoader;
 namespace Pelolelo.Systems
 {
     // Conta as arvores que o jogador derruba.
-    // A cada 20 arvores, existe 30% de chance do Grovewarden acordar.
+    // A cada 200 arvores, existe 30% de chance do Grovewarden acordar.
     public class GrovewardenTreeSummonSystem : ModSystem
     {
-        public const int TreesPerRoll = 20;
+        public const int TreesPerRoll = 200;
         public const int SpawnChancePercent = 30;
+
+        // Evita contar a mesma arvore duas vezes (o jogo mata a base mais de uma vez).
+        private const int DuplicateWindowTicks = 30;
+
+        private int lastTreeX = -1;
+        private int lastTreeY = -1;
+        private uint lastTreeTick;
 
         public int TreesBroken { get; private set; }
 
@@ -19,6 +27,9 @@ namespace Pelolelo.Systems
         {
             // Evita que a contagem de um mundo passe para outro.
             TreesBroken = 0;
+            lastTreeX = -1;
+            lastTreeY = -1;
+            lastTreeTick = 0;
         }
 
         public void OnTreeFelled(int tileX, int tileY)
@@ -28,6 +39,19 @@ namespace Pelolelo.Systems
                 return;
             }
 
+            uint now = Main.GameUpdateCount;
+
+            if (tileX == lastTreeX
+                && tileY == lastTreeY
+                && now - lastTreeTick <= DuplicateWindowTicks)
+            {
+                return;
+            }
+
+            lastTreeX = tileX;
+            lastTreeY = tileY;
+            lastTreeTick = now;
+
             TreesBroken++;
 
             if (TreesBroken < TreesPerRoll)
@@ -35,7 +59,7 @@ namespace Pelolelo.Systems
                 return;
             }
 
-            // Chegou em 20: zera a contagem e faz a rolagem de 30%.
+            // Chegou em 200: zera a contagem e faz a rolagem de 30%.
             TreesBroken = 0;
 
             if (Main.rand.Next(100) >= SpawnChancePercent)
