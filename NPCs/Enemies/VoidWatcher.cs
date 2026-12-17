@@ -10,7 +10,8 @@ namespace Pelolelo.NPCs.Enemies
 {
     public class VoidWatcher : ModNPC
     {
-        private const int FrameCount = 6;
+        // O sprite tem 7 quadros de 36x50 (36x350 no total).
+        private const int FrameCount = 7;
         private const int FrameWidth = 36;
         private const int FrameHeight = 50;
         private const int DashCooldown = 150;
@@ -24,8 +25,6 @@ namespace Pelolelo.NPCs.Enemies
         private const float StateChase = 0f;
         private const float StateDash = 1f;
 
-        // Sprite temporario: usa a silhueta do FleshWatcher enquanto o VoidWatcher nao tem arte propria.
-        // O PreDraw muda cor, luz e rastro para diferenciar a criatura no jogo.
         public override string Texture =>
             "Pelolelo/Assets/NPCs/Enemies/VoidWatcher";
 
@@ -85,7 +84,8 @@ namespace Pelolelo.NPCs.Enemies
                 return;
             }
 
-            Lighting.AddLight(NPC.Center, 0.2f, 0.03f, 0.42f);
+            // Luz roxa fraca ao redor do inimigo, combinando com a Corruption.
+            Lighting.AddLight(NPC.Center, 0.32f, 0.08f, 0.55f);
 
             NPC.spriteDirection = player.Center.X > NPC.Center.X ? 1 : -1;
 
@@ -161,11 +161,11 @@ namespace Pelolelo.NPCs.Enemies
                         NPC.position,
                         NPC.width,
                         NPC.height,
-                        DustID.Dirt,
+                        DustID.PurpleTorch,
                         -NPC.velocity.X * 0.16f,
                         -NPC.velocity.Y * 0.16f,
                         140,
-                        new Color(90, 35, 160),
+                        default,
                         1.15f
                     );
 
@@ -173,6 +173,24 @@ namespace Pelolelo.NPCs.Enemies
                 }
 
                 NPC.netUpdate = true;
+            }
+
+            // Rastro roxo continuo enquanto o dash passa.
+            if (NPC.velocity.Length() > 6f && Main.rand.NextBool(2))
+            {
+                Dust trail = Dust.NewDustDirect(
+                    NPC.position,
+                    NPC.width,
+                    NPC.height,
+                    DustID.PurpleTorch,
+                    -NPC.velocity.X * 0.08f,
+                    -NPC.velocity.Y * 0.08f,
+                    150,
+                    default,
+                    1.25f
+                );
+
+                trail.noGravity = true;
             }
 
             NPC.velocity *= 0.982f;
@@ -233,11 +251,11 @@ namespace Pelolelo.NPCs.Enemies
                     NPC.position,
                     NPC.width,
                     NPC.height,
-                    DustID.Dirt,
+                    DustID.PurpleTorch,
                     Main.rand.NextFloat(-2.2f, 2.2f),
                     Main.rand.NextFloat(-2.6f, 1.2f),
                     130,
-                    new Color(90, 35, 160),
+                    default,
                     1.1f
                 );
 
@@ -257,6 +275,10 @@ namespace Pelolelo.NPCs.Enemies
             {
                 Item.NewItem(NPC.GetSource_Loot(), NPC.getRect(), ModContent.ItemType<VoidTissue>(), Main.rand.Next(1, 3));
             }
+        }
+
+        public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
+        {
             Texture2D texture = TextureAssets.Npc[NPC.type].Value;
             SpriteEffects effects = NPC.spriteDirection == 1
                 ? SpriteEffects.FlipHorizontally
@@ -266,6 +288,7 @@ namespace Pelolelo.NPCs.Enemies
                 NPC.frame.Height / 2f
             );
 
+            // Aura roxa atras do sprite, igual a aura vermelha do FleshWatcher.
             spriteBatch.Draw(
                 texture,
                 NPC.Center - screenPos,
@@ -278,6 +301,7 @@ namespace Pelolelo.NPCs.Enemies
                 0f
             );
 
+            // Durante o dash, desenha copias antigas da posicao do NPC em roxo.
             if (NPC.ai[0] == StateDash)
             {
                 for (int i = 0; i < NPC.oldPos.Length; i++)
@@ -286,8 +310,8 @@ namespace Pelolelo.NPCs.Enemies
                         (NPC.oldPos.Length - i) /
                         (float)NPC.oldPos.Length;
 
-                    Color ghostColor = new Color(85, 25, 170, 0) *
-                        (strength * 0.55f);
+                    Color ghostColor = new Color(115, 35, 200, 0) *
+                        (strength * 0.6f);
 
                     Vector2 drawPosition =
                         NPC.oldPos[i] + NPC.Size / 2f - screenPos;
@@ -306,12 +330,12 @@ namespace Pelolelo.NPCs.Enemies
                 }
             }
 
-            // Desenha o sprite base com tom roxo para diferenciar do FleshWatcher.
+            // Sprite base com um leve tom roxo para combinar com a Corruption.
             spriteBatch.Draw(
                 texture,
                 NPC.Center - screenPos,
                 NPC.frame,
-                Color.Lerp(drawColor, new Color(95, 55, 150), 0.45f),
+                Color.Lerp(drawColor, new Color(130, 75, 205), 0.3f),
                 NPC.rotation,
                 origin,
                 NPC.scale,
