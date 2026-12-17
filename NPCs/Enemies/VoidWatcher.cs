@@ -27,7 +27,7 @@ namespace Pelolelo.NPCs.Enemies
         // Sprite temporario: usa a silhueta do FleshWatcher enquanto o VoidWatcher nao tem arte propria.
         // O PreDraw muda cor, luz e rastro para diferenciar a criatura no jogo.
         public override string Texture =>
-            "Pelolelo/Assets/NPCs/Enemies/FleshWatcher";
+            "Pelolelo/Assets/NPCs/Enemies/VoidWatcher";
 
         public override void SetStaticDefaults()
         {
@@ -257,10 +257,6 @@ namespace Pelolelo.NPCs.Enemies
             {
                 Item.NewItem(NPC.GetSource_Loot(), NPC.getRect(), ModContent.ItemType<VoidTissue>(), Main.rand.Next(1, 3));
             }
-        }
-
-        public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
-        {
             Texture2D texture = TextureAssets.Npc[NPC.type].Value;
             SpriteEffects effects = NPC.spriteDirection == 1
                 ? SpriteEffects.FlipHorizontally
