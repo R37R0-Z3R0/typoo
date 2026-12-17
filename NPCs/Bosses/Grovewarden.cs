@@ -16,13 +16,15 @@ namespace Pelolelo.NPCs.Bosses
     public class Grovewarden : ModNPC
     {
         // ----- Sprite -----
-        // A imagem Grovewarden.png tem 128 x 768 = 6 quadros de 128 x 128.
-        private const int FrameWidth = 128;
-        private const int FrameHeight = 128;
+        // A imagem Grovewarden.png tem 60 x 450 = 6 quadros de 60 x 75.
+        private const int FrameWidth = 60;
+        private const int FrameHeight = 75;
         private const int FrameCount = 6;
         private const int ChaseTicksPerFrame = 10;
 
         // Textura da animacao de entrada (6 quadros de 128 x 128).
+        private const int IntroFrameWidth = 128;
+        private const int IntroFrameHeight = 128;
         private const string IntroTexture =
             "Pelolelo/Assets/NPCs/Bosses/GrovewardenIntro";
 
@@ -43,30 +45,34 @@ namespace Pelolelo.NPCs.Bosses
         private const int IntroRoarDuration = 90;
         private const int SpawnTotalDuration =
             SpawnRiseDuration + IntroRoarDuration;
-        private const int AttackCooldown = 125;
-        private const int PhaseTwoAttackCooldown = 95;
-        private const int BurrowCooldown = 240;
-        private const int PhaseTwoBurrowCooldown = 180;
-        private const int BurrowSinkDuration = 30;
-        private const int BurrowHiddenDuration = 12;
-        private const int BurrowRiseDuration = 36;
+        private const int AttackCooldown = 150;
+        private const int PhaseTwoAttackCooldown = 120;
+        private const int BurrowCooldown = 300;
+        private const int PhaseTwoBurrowCooldown = 240;
+        private const int BurrowSinkDuration = 36;
+        private const int BurrowHiddenDuration = 20;
+        private const int BurrowRiseDuration = 42;
         private const int BurrowDuration =
             BurrowSinkDuration + BurrowHiddenDuration + BurrowRiseDuration;
         private const int RootSnareCastTime = 30;
         private const int RootSnareDuration = 150;
-        private const int RootSnarePlayerDuration = 75;
+        private const int RootSnarePlayerDuration = 35;
         private const int AcornRainDuration = 120;
         private const int LeafStormDuration = 120;
         private const int PhaseRoarDuration = 90;
         private const int DespawnDuration = 60;
-        private const int TeleportFadeDuration = 18;
-        private const int TeleportDuration = TeleportFadeDuration * 2;
-        private const int TeleportBlockedTicks = 45;
+        private const int TeleportFadeOutDuration = 30;
+        private const int TeleportHiddenDuration = 24;
+        private const int TeleportFadeInDuration = 30;
+        private const int TeleportDuration =
+            TeleportFadeOutDuration + TeleportHiddenDuration + TeleportFadeInDuration;
+        private const int TeleportBlockedTicks = 150;
+        private const int TeleportCooldownTicks = 300;
 
         // ----- Distâncias (em pixels; 16 pixels = 1 bloco) -----
         private const float WalkSpeed = 1.6f;
         private const float ChaseStopDistance = 220f;
-        private const float SnareStopDistance = 100f;
+        private const float SnareStopDistance = 176f;
         private const float TooFarDistance = 700f;
         private const float AboveHeight = 160f;
         private const float BelowHeight = 160f;
@@ -91,9 +97,9 @@ namespace Pelolelo.NPCs.Bosses
             NPC.scale = 2f;
             NPC.width = 60;
             NPC.height = 90;
-            NPC.damage = 20;
-            NPC.defense = 6;
-            NPC.lifeMax = 1250;
+            NPC.damage = 14;
+            NPC.defense = 4;
+            NPC.lifeMax = 950;
             NPC.knockBackResist = 0f;
             NPC.value = Item.buyPrice(gold: 2);
 
@@ -358,10 +364,11 @@ namespace Pelolelo.NPCs.Bosses
 
             NPC.ai[1] += 1f; // cronometro do proximo ataque
             NPC.ai[3] += 1f; // cronometro da escavacao
+            NPC.localAI[3] += 1f; // cronometro do teleporte
 
-            // Se nao tem caminho livre ate o jogador (teto, parede, buraco),
-            // espera um pouco e teleporta para perto dele, como o King Slime.
-            if (!HasClearLineToPlayer(player))
+            // Se realmente nao tem como chegar no jogador (parede, buraco,
+            // longe demais), espera um tempo e teleporta, como o King Slime.
+            if (NPC.localAI[3] >= TeleportCooldownTicks && IsStuckFromPlayer(player))
             {
                 NPC.localAI[2] += 1f;
 
@@ -416,12 +423,28 @@ namespace Pelolelo.NPCs.Bosses
             );
         }
 
+        private bool IsStuckFromPlayer(Player player)
+        {
+            if (HasClearLineToPlayer(player))
+            {
+                return false;
+            }
+
+            bool blockedOnGround = NPC.collideX && Math.Abs(NPC.velocity.Y) < 0.5f;
+            bool playerTooFar = NPC.Distance(player.Center) > TooFarDistance;
+            bool playerFarVertically =
+                Math.Abs(player.Center.Y - NPC.Center.Y) > 280f;
+
+            return blockedOnGround || playerTooFar || playerFarVertically;
+        }
+
         private void StartTeleport()
         {
             NPC.ai[0] = StateTeleport;
             NPC.ai[1] = 0f;
             NPC.ai[3] = 0f;
             NPC.localAI[2] = 0f;
+            NPC.localAI[3] = 0f;
             NPC.velocity = Vector2.Zero;
             NPC.dontTakeDamage = true;
             NPC.noGravity = true;
@@ -440,27 +463,38 @@ namespace Pelolelo.NPCs.Bosses
 
             NPC.ai[1] += 1f;
 
-            if (NPC.ai[1] <= TeleportFadeDuration)
+            if (NPC.ai[1] <= TeleportFadeOutDuration)
             {
                 // Fase 1: some devagar.
-                float progress = NPC.ai[1] / TeleportFadeDuration;
+                float progress = NPC.ai[1] / TeleportFadeOutDuration;
                 NPC.alpha = (int)MathHelper.Lerp(0f, 255f, progress);
                 SpawnGroundDust(4);
             }
-            else if (NPC.ai[1] == TeleportFadeDuration + 1)
+            else if (NPC.ai[1] <= TeleportFadeOutDuration + TeleportHiddenDuration)
             {
-                // Fase 2: reaparece perto do jogador.
-                NPC.Center = FindTeleportCenter(player);
+                // Fase 2: fica invisivel e reaparece perto do jogador.
+                if (NPC.ai[1] == TeleportFadeOutDuration + 1)
+                {
+                    NPC.Center = FindTeleportCenter(player);
+                    SpawnGroundDust(14, true);
+                    SoundEngine.PlaySound(SoundID.Grass, NPC.Center);
+                    NPC.netUpdate = true;
+                }
+
                 NPC.alpha = 255;
-                SpawnGroundDust(14, true);
-                SoundEngine.PlaySound(SoundID.Grass, NPC.Center);
-                NPC.netUpdate = true;
             }
             else
             {
-                // Fase 3: volta a ficar visivel.
+                // Fase 3: volta a ficar visivel devagar.
+                if (NPC.ai[1] == TeleportFadeOutDuration + TeleportHiddenDuration + 1)
+                {
+                    SpawnGroundDust(10, true);
+                }
+
+                float elapsed =
+                    NPC.ai[1] - TeleportFadeOutDuration - TeleportHiddenDuration;
                 float progress = MathHelper.Clamp(
-                    (NPC.ai[1] - TeleportFadeDuration) / TeleportFadeDuration,
+                    elapsed / TeleportFadeInDuration,
                     0f,
                     1f
                 );
@@ -473,6 +507,7 @@ namespace Pelolelo.NPCs.Bosses
                 NPC.dontTakeDamage = false;
                 NPC.noGravity = false;
                 NPC.noTileCollide = false;
+                NPC.localAI[2] = 0f;
                 ReturnToChase();
             }
         }
@@ -483,7 +518,7 @@ namespace Pelolelo.NPCs.Bosses
             // para o corpo do boss, mesmo que seja dentro de um abrigo.
             int playerTileX = (int)(player.Center.X / 16f);
             int playerTileY = (int)(player.Bottom.Y / 16f);
-            int[] columnOffsets = { -4, 4, -7, 7, 0, -10, 10 };
+            int[] columnOffsets = { -10, 10, -14, 14, -7, 7, -18, 18, -22, 22 };
 
             for (int i = 0; i < columnOffsets.Length; i++)
             {
@@ -526,9 +561,10 @@ namespace Pelolelo.NPCs.Bosses
                 }
             }
 
-            // Se nao cabe em lugar nenhum, aparece colado no jogador.
+            // Se nao cabe em lugar nenhum, aparece ao lado do jogador.
+            float side = player.direction == 0 ? 1f : player.direction;
             return new Vector2(
-                player.Center.X,
+                player.Center.X + side * 12f * 16f,
                 player.Bottom.Y - NPC.height / 2f
             );
         }
@@ -678,6 +714,7 @@ namespace Pelolelo.NPCs.Bosses
         {
             NPC.ai[0] = StateChase;
             NPC.ai[1] = 0f;
+            NPC.localAI[2] = 0f;
             NPC.netUpdate = true;
         }
 
@@ -731,7 +768,7 @@ namespace Pelolelo.NPCs.Bosses
             NPC.velocity.X *= 0.82f;
             NPC.ai[1] += 1f;
 
-            int volleyInterval = IsPhaseTwo() ? 16 : 18;
+            int volleyInterval = IsPhaseTwo() ? 22 : 26;
 
             if (Main.netMode != NetmodeID.MultiplayerClient
                 && NPC.ai[1] % volleyInterval == 0f)
@@ -741,7 +778,7 @@ namespace Pelolelo.NPCs.Bosses
                     Vector2 spawnPosition = FindAcornSpawnPosition(player, i);
                     Vector2 velocity = new Vector2(
                         Main.rand.NextFloat(-0.8f, 0.8f),
-                        Main.rand.NextFloat(7.5f, 9.5f)
+                        Main.rand.NextFloat(6.5f, 8.2f)
                     );
 
                     Projectile.NewProjectile(
@@ -749,7 +786,7 @@ namespace Pelolelo.NPCs.Bosses
                         spawnPosition,
                         velocity,
                         ModContent.ProjectileType<GroveAcorn>(),
-                        IsPhaseTwo() ? 13 : 11,
+                        IsPhaseTwo() ? 10 : 8,
                         1.5f,
                         Main.myPlayer
                     );
@@ -809,7 +846,7 @@ namespace Pelolelo.NPCs.Bosses
             NPC.velocity.X *= 0.9f;
             NPC.ai[1] += 1f;
 
-            int volleyInterval = IsPhaseTwo() ? 14 : 16;
+            int volleyInterval = IsPhaseTwo() ? 20 : 24;
 
             if (Main.netMode != NetmodeID.MultiplayerClient
                 && NPC.ai[1] % volleyInterval == 0f)
@@ -819,14 +856,14 @@ namespace Pelolelo.NPCs.Bosses
                 for (int i = -2; i <= 2; i++)
                 {
                     Vector2 velocity =
-                        toPlayer.RotatedBy(MathHelper.ToRadians(i * 10f)) * 6.15f;
+                        toPlayer.RotatedBy(MathHelper.ToRadians(i * 10f)) * 5.5f;
 
                     Projectile.NewProjectile(
                         NPC.GetSource_FromAI(),
                         NPC.Center + new Vector2(0f, -35f),
                         velocity,
                         ModContent.ProjectileType<GroveLeafShard>(),
-                        IsPhaseTwo() ? 10 : 8,
+                        IsPhaseTwo() ? 8 : 6,
                         1f,
                         Main.myPlayer
                     );
@@ -940,7 +977,7 @@ namespace Pelolelo.NPCs.Bosses
             SpriteEffects effects = NPC.spriteDirection == 1
                 ? SpriteEffects.FlipHorizontally
                 : SpriteEffects.None;
-            Vector2 origin = new Vector2(FrameWidth / 2f, FrameHeight / 2f);
+            Vector2 origin = new Vector2(IntroFrameWidth / 2f, IntroFrameHeight / 2f);
 
             spriteBatch.Draw(
                 texture,
@@ -969,9 +1006,9 @@ namespace Pelolelo.NPCs.Bosses
                 );
                 NPC.frame = new Rectangle(
                     0,
-                    spawnFrame * FrameHeight,
-                    FrameWidth,
-                    FrameHeight
+                    spawnFrame * IntroFrameHeight,
+                    IntroFrameWidth,
+                    IntroFrameHeight
                 );
                 return;
             }
