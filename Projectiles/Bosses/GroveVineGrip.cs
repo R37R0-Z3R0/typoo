@@ -1,9 +1,9 @@
+using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using Pelolelo.Common.Players;
 using Pelolelo.NPCs.Bosses;
 
 namespace Pelolelo.Projectiles.Bosses
@@ -12,9 +12,9 @@ namespace Pelolelo.Projectiles.Bosses
     {
         private const int FrameCount = 5;
         private const int TicksPerFrame = 5;
-        private const float PullSpeed = 11f;
-        private const float StopDistance = 56f;
-        private const int PullDuration = 48;
+        private const float PullSpeed = 2.4f;
+        private const float FrontDistance = 150f;
+        private const int PullDuration = 90;
 
         public override string Texture =>
             "Pelolelo/Assets/Projectiles/Melee/LivingVineSnare";
@@ -30,7 +30,7 @@ namespace Pelolelo.Projectiles.Bosses
             Projectile.height = 48;
             Projectile.hostile = false;
             Projectile.friendly = false;
-            Projectile.timeLeft = 90;
+            Projectile.timeLeft = 110;
             Projectile.tileCollide = false;
             Projectile.ignoreWater = true;
             Projectile.hide = true;
@@ -96,21 +96,27 @@ namespace Pelolelo.Projectiles.Bosses
 
             Projectile.localAI[0] += 1f;
 
-            Vector2 toBoss = boss.Center - player.Center;
+            // O ponto de puxada fica alguns blocos a frente do boss,
+            // do lado do jogador. Assim ele nao e arrastado para dentro do boss.
+            float side = player.Center.X >= boss.Center.X ? 1f : -1f;
+            float distanceX = Math.Abs(player.Center.X - boss.Center.X);
 
-            if (toBoss.Length() <= StopDistance)
+            // Se o jogador ja esta na frente do boss, para de puxar.
+            if (distanceX <= FrontDistance)
             {
-                // Ja chegou perto do boss: para de puxar.
-                Projectile.localAI[0] = PullDuration;
                 return;
             }
 
-            Vector2 direction = toBoss.SafeNormalize(Vector2.UnitY);
+            float targetX = boss.Center.X + side * FrontDistance;
+            float pullDirection = targetX >= player.Center.X ? 1f : -1f;
 
-            // A vinha arrasta o jogador ate o boss.
-            // O ModPlayer libera o movimento nesses quadros para a puxada valer.
-            player.velocity = direction * PullSpeed;
-            player.GetModPlayer<GroveVineRootedPlayer>().VinePullTicks = 2;
+            // Puxa devagar e sem travar o controle.
+            // O jogador ainda consegue correr para o lado oposto.
+            player.velocity.X = MathHelper.Lerp(
+                player.velocity.X,
+                pullDirection * PullSpeed,
+                0.12f
+            );
 
             if (Main.rand.NextBool(2))
             {
