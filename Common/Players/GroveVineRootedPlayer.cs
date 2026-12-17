@@ -7,6 +7,10 @@ namespace Pelolelo.Common.Players
     {
         public bool Rooted;
 
+        // Contado pelo projetil da vinha enquanto ele puxa o jogador.
+        // Nao e zerado em ResetEffects: o projetil roda depois do player.
+        public int VinePullTicks;
+
         public override void ResetEffects()
         {
             Rooted = false;
@@ -14,6 +18,17 @@ namespace Pelolelo.Common.Players
 
         public override void PreUpdateMovement()
         {
+            if (VinePullTicks > 0)
+            {
+                // A vinha do boss esta puxando: tira o controle do jogador
+                // e deixa a velocidade que o projetil definiu.
+                VinePullTicks--;
+                Player.controlLeft = false;
+                Player.controlRight = false;
+                Player.controlJump = false;
+                return;
+            }
+
             if (!Rooted)
             {
                 return;

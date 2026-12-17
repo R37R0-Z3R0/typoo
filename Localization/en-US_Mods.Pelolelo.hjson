@@ -257,7 +257,7 @@ Buffs: {
 
 	GroveVineRooted: {
 		DisplayName: Grove Rooted
-		Description: Forest vines pin your feet to the ground.
+		Description: Forest vines grab you and pull you toward the Grovewarden.
 	}
 }
 

@@ -17,9 +17,9 @@ namespace Pelolelo.NPCs.Bosses
     {
         // ----- Sprite -----
         // A imagem Grovewarden.png tem 128 x 768 = 6 quadros de 128 x 128.
-        private const int FrameWidth = 60;
-        private const int FrameHeight = 90;
-        private const int FrameCount = 5;
+        private const int FrameWidth = 128;
+        private const int FrameHeight = 128;
+        private const int FrameCount = 6;
         private const int ChaseTicksPerFrame = 10;
 
         // Textura da animacao de entrada (6 quadros de 128 x 128).
@@ -36,6 +36,7 @@ namespace Pelolelo.NPCs.Bosses
         private const int StateBurrow = 5;
         private const int StatePhaseRoar = 6;
         private const int StateDespawn = 7;
+        private const int StateTeleport = 8;
 
         // ----- Tempos (em frames; 60 frames = 1 segundo) -----
         private const int SpawnRiseDuration = 150;
@@ -58,6 +59,9 @@ namespace Pelolelo.NPCs.Bosses
         private const int LeafStormDuration = 120;
         private const int PhaseRoarDuration = 90;
         private const int DespawnDuration = 60;
+        private const int TeleportFadeDuration = 18;
+        private const int TeleportDuration = TeleportFadeDuration * 2;
+        private const int TeleportBlockedTicks = 45;
 
         // ----- Distâncias (em pixels; 16 pixels = 1 bloco) -----
         private const float WalkSpeed = 1.6f;
@@ -115,7 +119,8 @@ namespace Pelolelo.NPCs.Bosses
             return NPC.ai[0] != StateSpawn
                 && NPC.ai[0] != StateBurrow
                 && NPC.ai[0] != StatePhaseRoar
-                && NPC.ai[0] != StateDespawn;
+                && NPC.ai[0] != StateDespawn
+                && NPC.ai[0] != StateTeleport;
         }
 
         public override void ModifyNPCLoot(NPCLoot npcLoot)
@@ -186,6 +191,9 @@ namespace Pelolelo.NPCs.Bosses
                 case StatePhaseRoar:
                     PhaseTwoRoar();
                     break;
+                case StateTeleport:
+                    TeleportToPlayer(player);
+                    break;
                 default:
                     ChaseAndChooseAttack(player);
                     break;
@@ -252,6 +260,7 @@ namespace Pelolelo.NPCs.Bosses
                 NPC.noGravity = false;
                 NPC.noTileCollide = false;
                 NPC.localAI[0] = 0f;
+                NPC.localAI[2] = 0f;
                 NPC.ai[3] = 0f;
                 ReturnToChase();
                 NPC.netUpdate = true;
@@ -348,9 +357,26 @@ namespace Pelolelo.NPCs.Bosses
             MoveTowardPlayer(player, ChaseStopDistance, speedMultiplier);
 
             NPC.ai[1] += 1f; // cronometro do proximo ataque
-            NPC.ai[3] += 1f; // cronometro do teleporte
+            NPC.ai[3] += 1f; // cronometro da escavacao
 
-            // Regras do teleporte: longe, acima, abaixo, ou preso no chao.
+            // Se nao tem caminho livre ate o jogador (teto, parede, buraco),
+            // espera um pouco e teleporta para perto dele, como o King Slime.
+            if (!HasClearLineToPlayer(player))
+            {
+                NPC.localAI[2] += 1f;
+
+                if (NPC.localAI[2] >= TeleportBlockedTicks)
+                {
+                    StartTeleport();
+                    return;
+                }
+            }
+            else
+            {
+                NPC.localAI[2] = 0f;
+            }
+
+            // Regras da escavacao: longe, acima, abaixo, ou preso no chao.
             if (ShouldBurrow(player))
             {
                 StartBurrow();
@@ -376,6 +402,135 @@ namespace Pelolelo.NPCs.Bosses
 
             // Lerp deixa a velocidade mudar suave, sem trancos.
             NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, desiredSpeed, 0.06f);
+        }
+
+        private bool HasClearLineToPlayer(Player player)
+        {
+            return Collision.CanHitLine(
+                NPC.position,
+                NPC.width,
+                NPC.height,
+                player.position,
+                player.width,
+                player.height
+            );
+        }
+
+        private void StartTeleport()
+        {
+            NPC.ai[0] = StateTeleport;
+            NPC.ai[1] = 0f;
+            NPC.ai[3] = 0f;
+            NPC.localAI[2] = 0f;
+            NPC.velocity = Vector2.Zero;
+            NPC.dontTakeDamage = true;
+            NPC.noGravity = true;
+            NPC.noTileCollide = true;
+            SpawnGroundDust(8, true);
+            SoundEngine.PlaySound(SoundID.Grass, NPC.Center);
+            NPC.netUpdate = true;
+        }
+
+        private void TeleportToPlayer(Player player)
+        {
+            NPC.velocity = Vector2.Zero;
+            NPC.dontTakeDamage = true;
+            NPC.noGravity = true;
+            NPC.noTileCollide = true;
+
+            NPC.ai[1] += 1f;
+
+            if (NPC.ai[1] <= TeleportFadeDuration)
+            {
+                // Fase 1: some devagar.
+                float progress = NPC.ai[1] / TeleportFadeDuration;
+                NPC.alpha = (int)MathHelper.Lerp(0f, 255f, progress);
+                SpawnGroundDust(4);
+            }
+            else if (NPC.ai[1] == TeleportFadeDuration + 1)
+            {
+                // Fase 2: reaparece perto do jogador.
+                NPC.Center = FindTeleportCenter(player);
+                NPC.alpha = 255;
+                SpawnGroundDust(14, true);
+                SoundEngine.PlaySound(SoundID.Grass, NPC.Center);
+                NPC.netUpdate = true;
+            }
+            else
+            {
+                // Fase 3: volta a ficar visivel.
+                float progress = MathHelper.Clamp(
+                    (NPC.ai[1] - TeleportFadeDuration) / TeleportFadeDuration,
+                    0f,
+                    1f
+                );
+                NPC.alpha = (int)MathHelper.Lerp(255f, 0f, progress);
+            }
+
+            if (NPC.ai[1] >= TeleportDuration)
+            {
+                NPC.alpha = 0;
+                NPC.dontTakeDamage = false;
+                NPC.noGravity = false;
+                NPC.noTileCollide = false;
+                ReturnToChase();
+            }
+        }
+
+        private Vector2 FindTeleportCenter(Player player)
+        {
+            // Procura um chao solido perto do jogador com espaco livre
+            // para o corpo do boss, mesmo que seja dentro de um abrigo.
+            int playerTileX = (int)(player.Center.X / 16f);
+            int playerTileY = (int)(player.Bottom.Y / 16f);
+            int[] columnOffsets = { -4, 4, -7, 7, 0, -10, 10 };
+
+            for (int i = 0; i < columnOffsets.Length; i++)
+            {
+                int tileX = playerTileX + columnOffsets[i];
+
+                if (tileX < 20 || tileX > Main.maxTilesX - 21)
+                {
+                    continue;
+                }
+
+                for (int dy = -4; dy <= 4; dy++)
+                {
+                    int tileY = playerTileY + dy;
+
+                    if (tileY < 20 || tileY > Main.maxTilesY - 30)
+                    {
+                        continue;
+                    }
+
+                    if (!WorldGen.SolidTile(tileX, tileY))
+                    {
+                        continue;
+                    }
+
+                    Vector2 candidate = new Vector2(
+                        tileX * 16f + 8f,
+                        tileY * 16f - NPC.height / 2f
+                    );
+                    Vector2 topLeft = candidate - new Vector2(
+                        NPC.width / 2f,
+                        NPC.height / 2f
+                    );
+
+                    if (Collision.SolidCollision(topLeft, NPC.width, NPC.height))
+                    {
+                        continue;
+                    }
+
+                    return candidate;
+                }
+            }
+
+            // Se nao cabe em lugar nenhum, aparece colado no jogador.
+            return new Vector2(
+                player.Center.X,
+                player.Bottom.Y - NPC.height / 2f
+            );
         }
 
         private bool ShouldBurrow(Player player)
@@ -548,7 +703,7 @@ namespace Pelolelo.NPCs.Bosses
                         RootSnarePlayerDuration
                     );
 
-                    // Cria a vinha que aparece no pe do jogador.
+                    // Cria a vinha que aparece no pe do jogador e puxa ele ate o boss.
                     Projectile.NewProjectile(
                         NPC.GetSource_FromAI(),
                         player.Bottom - new Vector2(0f, 24f),
@@ -557,7 +712,8 @@ namespace Pelolelo.NPCs.Bosses
                         0,
                         0f,
                         Main.myPlayer,
-                        player.whoAmI
+                        player.whoAmI,
+                        NPC.whoAmI
                     );
                 }
 
@@ -820,8 +976,10 @@ namespace Pelolelo.NPCs.Bosses
                 return;
             }
 
-            // Sumindo ou enterrado: fica no primeiro quadro.
-            if (NPC.ai[0] == StateBurrow || NPC.ai[0] == StateDespawn)
+            // Sumindo, enterrado ou teleportando: fica no primeiro quadro.
+            if (NPC.ai[0] == StateBurrow
+                || NPC.ai[0] == StateDespawn
+                || NPC.ai[0] == StateTeleport)
             {
                 NPC.frame = new Rectangle(0, 0, FrameWidth, FrameHeight);
                 return;
@@ -867,6 +1025,7 @@ namespace Pelolelo.NPCs.Bosses
                 && (int)NPC.ai[0] != StateSpawn
                 && (int)NPC.ai[0] != StateBurrow
                 && (int)NPC.ai[0] != StateDespawn
+                && (int)NPC.ai[0] != StateTeleport
                 && NPC.life <= NPC.lifeMax * PhaseTwoLifeRatio;
         }
 
