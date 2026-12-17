@@ -9,13 +9,12 @@ namespace Pelolelo.NPCs.Enemies
 {
     public class Rootcrawler : ModNPC
     {
-        private const int FrameCount = 5;
-        private const int FrameWidth = 16;
-        private const int FrameHeight = 25;
+        private const int FrameCount = 1;
+        private const int FrameWidth = 32;
+        private const int FrameHeight = 50;
 
         private const float WalkSpeed = 1.55f;
         private const float Acceleration = 0.08f;
-        private const float JumpSpeed = -4.6f;
 
         public override string Texture =>
             "Pelolelo/Assets/NPCs/Enemies/Rootcrawler";
@@ -84,13 +83,6 @@ namespace Pelolelo.NPCs.Enemies
 
             float desiredVelocityX = NPC.direction * WalkSpeed;
             NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, desiredVelocityX, Acceleration);
-
-            // Quando ele bate em uma parede ou degrau, tenta um pulinho curto.
-            // Isso imita inimigos terrestres simples sem precisar copiar a IA inteira do zumbi.
-            if (NPC.collideX && NPC.velocity.Y == 0f)
-            {
-                NPC.velocity.Y = JumpSpeed;
-            }
 
             Lighting.AddLight(NPC.Center, 0.05f, 0.13f, 0.03f);
         }
