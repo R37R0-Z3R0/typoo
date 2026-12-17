@@ -245,6 +245,30 @@ namespace Pelolelo.NPCs.Enemies
 
             int dustCount = NPC.life <= 0 ? 22 : 5;
 
+            // Gores sao apenas visuais. Eles aparecem no cliente quando o NPC morre.
+            // O side usa a direcao do sprite para fazer as partes voarem para lados opostos.
+            if (NPC.life <= 0)
+            {
+                float side = NPC.spriteDirection == 1 ? 1f : -1f;
+                Vector2 inheritedVelocity = NPC.velocity * 0.25f;
+
+                Gore.NewGore(
+                    NPC.GetSource_Death(),
+                    NPC.Center + new Vector2(0f, -10f),
+                    inheritedVelocity + new Vector2(-side * 2.2f, -3.4f),
+                    ModContent.GoreType<global::Pelolelo.Gores.VoidWatcherUpperGore>(),
+                    NPC.scale
+                );
+
+                Gore.NewGore(
+                    NPC.GetSource_Death(),
+                    NPC.Center + new Vector2(0f, 8f),
+                    inheritedVelocity + new Vector2(side * 2f, -1.4f),
+                    ModContent.GoreType<global::Pelolelo.Gores.VoidWatcherMandibleGore>(),
+                    NPC.scale
+                );
+            }
+
             for (int i = 0; i < dustCount; i++)
             {
                 Dust dust = Dust.NewDustDirect(
