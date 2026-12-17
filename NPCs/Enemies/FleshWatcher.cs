@@ -283,10 +283,7 @@ namespace Pelolelo.NPCs.Enemies
             {
                 Item.NewItem(NPC.GetSource_Loot(), NPC.getRect(), ModContent.ItemType<WatcherTissue>(), Main.rand.Next(1, 3));
             }
-        }
-
-        public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
-        {
+        
             Texture2D texture = TextureAssets.Npc[NPC.type].Value;
             SpriteEffects effects = NPC.spriteDirection == 1
                 ? SpriteEffects.FlipHorizontally
