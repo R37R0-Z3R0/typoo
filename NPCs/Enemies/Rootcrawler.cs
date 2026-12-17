@@ -9,9 +9,9 @@ namespace Pelolelo.NPCs.Enemies
 {
     public class Rootcrawler : ModNPC
     {
-        private const int FrameCount = 4;
-        private const int FrameWidth = 40;
-        private const int FrameHeight = 24;
+        private const int FrameCount = 5;
+        private const int FrameWidth = 16;
+        private const int FrameHeight = 25;
 
         private const float WalkSpeed = 1.55f;
         private const float Acceleration = 0.08f;
@@ -30,7 +30,7 @@ namespace Pelolelo.NPCs.Enemies
             NPC.width = FrameWidth;
             NPC.height = FrameHeight;
 
-            NPC.damage = 12;
+            NPC.damage = 5;
             NPC.defense = 2;
             NPC.lifeMax = 38;
 
