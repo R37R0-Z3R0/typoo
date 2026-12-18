@@ -10,6 +10,7 @@ namespace Pelolelo.Common.Players
         // Contado pelo projetil da vinha enquanto ele puxa o jogador.
         // Nao e zerado em ResetEffects: o projetil roda depois do player.
         public int VinePullTicks;
+        public float VinePullX;
 
         public override void ResetEffects()
         {
@@ -20,12 +21,19 @@ namespace Pelolelo.Common.Players
         {
             if (VinePullTicks > 0)
             {
-                // A vinha do boss esta puxando: tira o controle do jogador
-                // e deixa a velocidade que o projetil definiu.
+                // A vinha do boss esta puxando: o jogador nao consegue se mexer.
                 VinePullTicks--;
+
                 Player.controlLeft = false;
                 Player.controlRight = false;
+                Player.controlUp = false;
+                Player.controlDown = false;
                 Player.controlJump = false;
+                Player.controlHook = false;
+                Player.controlMount = false;
+
+                // A velocidade vem do projetil da vinha.
+                Player.velocity.X = VinePullX;
                 return;
             }
 
@@ -34,8 +42,7 @@ namespace Pelolelo.Common.Players
                 return;
             }
 
-            // Bloqueia movimento horizontal e pulo por pouco tempo.
-            // A velocidade vertical para baixo continua, para nao deixar o jogador flutuando.
+            // Preso pela raiz por pouco tempo: sem andar e sem pular.
             Player.controlLeft = false;
             Player.controlRight = false;
             Player.controlJump = false;
@@ -46,8 +53,6 @@ namespace Pelolelo.Common.Players
                 Player.velocity.Y *= 0.15f;
             }
 
-            // A vinha vem do chao, entao ela tambem puxa o player para baixo.
-            // Isso impede que o jogador fique "preso no ar" durante o efeito.
             Player.velocity.Y = MathHelper.Clamp(Player.velocity.Y + 0.55f, -2f, 7f);
         }
     }

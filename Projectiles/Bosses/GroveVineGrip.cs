@@ -4,10 +4,13 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Pelolelo.Common.Players;
 using Pelolelo.NPCs.Bosses;
 
 namespace Pelolelo.Projectiles.Bosses
 {
+    // Vinha do Grovewarden: prende o jogador e arrasta ele devagar
+    // ate um ponto a frente do boss. Enquanto puxa, o jogador nao se mexe.
     public class GroveVineGrip : ModProjectile
     {
         private const int FrameCount = 5;
@@ -42,10 +45,9 @@ namespace Pelolelo.Projectiles.Bosses
             List<int> behindNPCs,
             List<int> behindProjectiles,
             List<int> overPlayers,
-            List<int> overWiresUI)
+            List<int> overWiresUI
+        )
         {
-            // A vinha prende o jogador visualmente, entao ela precisa aparecer
-            // por cima do player, nao escondida atras do corpo dele.
             overPlayers.Add(index);
         }
 
@@ -69,13 +71,13 @@ namespace Pelolelo.Projectiles.Bosses
 
             Projectile.Center = player.Bottom - new Vector2(0f, Projectile.height / 2f - 6f);
             Projectile.velocity = Vector2.Zero;
+
             TryPullPlayer(player, (int)Projectile.ai[1]);
             AnimateUntilFinalFrame();
         }
 
         private void TryPullPlayer(Player player, int npcIndex)
         {
-            // So puxa uma vez, por um tempo curto.
             if (Projectile.localAI[0] >= PullDuration)
             {
                 return;
@@ -94,14 +96,11 @@ namespace Pelolelo.Projectiles.Bosses
                 return;
             }
 
-            Projectile.localAI[0] += 1f;
-
-            // O ponto de puxada fica alguns blocos a frente do boss,
+            // O ponto de chegada fica alguns blocos a frente do boss,
             // do lado do jogador. Assim ele nao e arrastado para dentro do boss.
             float side = player.Center.X >= boss.Center.X ? 1f : -1f;
             float distanceX = Math.Abs(player.Center.X - boss.Center.X);
 
-            // Se o jogador ja esta na frente do boss, para de puxar.
             if (distanceX <= FrontDistance)
             {
                 return;
@@ -110,13 +109,20 @@ namespace Pelolelo.Projectiles.Bosses
             float targetX = boss.Center.X + side * FrontDistance;
             float pullDirection = targetX >= player.Center.X ? 1f : -1f;
 
-            // Puxa devagar e sem travar o controle.
-            // O jogador ainda consegue correr para o lado oposto.
+            Projectile.localAI[0] += 1f;
+
+            // Trava o jogador: ele nao pode andar nem pular enquanto e puxado.
+            GroveVineRootedPlayer modPlayer = player.GetModPlayer<GroveVineRootedPlayer>();
+            modPlayer.VinePullTicks = 3;
+            modPlayer.VinePullX = pullDirection * PullSpeed;
+
+            // Move devagar, sem teleporte e sem tranco.
             player.velocity.X = MathHelper.Lerp(
                 player.velocity.X,
                 pullDirection * PullSpeed,
-                0.12f
+                0.25f
             );
+            player.noFallDmg = true;
 
             if (Main.rand.NextBool(2))
             {
