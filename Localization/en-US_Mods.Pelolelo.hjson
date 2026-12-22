@@ -218,6 +218,31 @@ Items: {
 		DisplayName: Verdant Divine Offering
 		Tooltip: A heavy offering for the future Forest God encounter.
 	}
+
+	DuneSeal: {
+		DisplayName: Dune Seal
+		Tooltip: Awakens the Dunewarden in a surface desert.
+	}
+
+	TideSeal: {
+		DisplayName: Tide Seal
+		Tooltip: Awakens the Tidewarden on a beach.
+	}
+
+	ThornSeal: {
+		DisplayName: Thorn Seal
+		Tooltip: Awakens the Thornwarden in the jungle.
+	}
+
+	FrostSeal: {
+		DisplayName: Frost Seal
+		Tooltip: Awakens the Frostwarden in the snow or ice biome.
+	}
+
+	StoneSeal: {
+		DisplayName: Stone Seal
+		Tooltip: Awakens the Stonewarden underground or in a cave.
+	}
 }
 
 NPCs: {
@@ -225,6 +250,11 @@ NPCs: {
 	VoidWatcher.DisplayName: Void Watcher
 	Rootcrawler.DisplayName: Rootcrawler
 	Grovewarden.DisplayName: Grovewarden
+	Dunewarden.DisplayName: Dunewarden
+	Tidewarden.DisplayName: Tidewarden
+	Thornwarden.DisplayName: Thornwarden
+	Frostwarden.DisplayName: Frostwarden
+	Stonewarden.DisplayName: Stonewarden
 }
 
 Projectiles: {
@@ -242,6 +272,11 @@ Projectiles: {
 	GroveAcorn.DisplayName: Grove Acorn
 	GroveLeafShard.DisplayName: Grove Leaf Shard
 	GroveVineGrip.DisplayName: Grove Vine Grip
+	SandBoulder.DisplayName: Sand Boulder
+	TideWave.DisplayName: Tide Wave
+	ThornSpike.DisplayName: Thorn Spike
+	IceShard.DisplayName: Ice Shard
+	Stalactite.DisplayName: Stalactite
 }
 
 Buffs: {
