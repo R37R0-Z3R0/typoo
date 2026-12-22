@@ -27,9 +27,9 @@ namespace Pelolelo.Common.Bosses
         protected const int PhaseRoarDuration = 60;
         protected const int DespawnDuration = 45;
 
-        protected const int TeleportFadeOutDuration = 20;
-        protected const int TeleportHiddenDuration = 10;
-        protected const int TeleportFadeInDuration = 20;
+        protected const int TeleportFadeOutDuration = 12;
+        protected const int TeleportHiddenDuration = 6;
+        protected const int TeleportFadeInDuration = 14;
         protected const int TeleportDuration =
             TeleportFadeOutDuration + TeleportHiddenDuration + TeleportFadeInDuration;
 
@@ -42,11 +42,17 @@ namespace Pelolelo.Common.Bosses
         protected ref float AttackTimer => ref NPC.ai[3];
 
         protected ref float PhaseTwoFlag => ref NPC.localAI[0];
-        protected ref float FarTimer => ref NPC.localAI[1];
+        protected ref float AntiCampTimer => ref NPC.localAI[1];
         protected ref float ScratchA => ref NPC.localAI[2];
         protected ref float ScratchB => ref NPC.localAI[3];
 
         protected bool PhaseTwo => PhaseTwoFlag >= 1f;
+
+        // Wardens do pre-Hardmode tem uma fase so.
+        protected virtual bool HasPhaseTwo => true;
+
+        protected const float AntiCampDistance = 2200f;
+        protected const int AntiCampDuration = 70;
 
         protected virtual Vector3 LightColor => Vector3.Zero;
         protected virtual int DustType => DustID.Smoke;
@@ -111,7 +117,7 @@ namespace Pelolelo.Common.Bosses
                 return;
             }
 
-            if (!PhaseTwo && NPC.life <= NPC.lifeMax * PhaseTwoLifeRatio)
+            if (HasPhaseTwo && !PhaseTwo && NPC.life <= NPC.lifeMax * PhaseTwoLifeRatio)
             {
                 StartPhaseRoar(player);
                 return;
@@ -131,21 +137,26 @@ namespace Pelolelo.Common.Bosses
 
             UpdateFight(player);
 
-            // Se o jogador ficar longe demais por muito tempo, teleporta perto dele.
+            // Anti-camuflagem: se o jogador ficar longe ou atras de parede por
+            // muito tempo, o boss teleporta perto dele (estilo King Slime).
             if (State == StateFight)
             {
-                if (Vector2.Distance(NPC.Center, player.Center) > 2600f)
-                {
-                    FarTimer += 1f;
+                float distance = Vector2.Distance(NPC.Center, player.Center);
+                bool blocked = distance > AntiCampDistance
+                    || !Collision.CanHitLine(NPC.Center, 1, 1, player.Center, 1, 1);
 
-                    if (FarTimer >= 90f)
+                if (blocked)
+                {
+                    AntiCampTimer += 1f;
+
+                    if (AntiCampTimer >= AntiCampDuration)
                     {
                         StartTeleport();
                     }
                 }
                 else
                 {
-                    FarTimer = 0f;
+                    AntiCampTimer = 0f;
                 }
             }
         }
@@ -252,7 +263,8 @@ namespace Pelolelo.Common.Bosses
             {
                 if (StateTimer == TeleportFadeOutDuration + 1f)
                 {
-                    NPC.Center = FindGroundNearPlayer(player, 12);
+                    int side = Main.rand.NextBool() ? 1 : -1;
+                    NPC.Center = FindGroundNearPlayer(player, 12, side);
                     SpawnDust(12, true);
                     SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
                     NPC.netUpdate = true;
@@ -316,6 +328,7 @@ namespace Pelolelo.Common.Bosses
             NPC.noGravity = false;
             NPC.noTileCollide = false;
             NPC.takenDamageMultiplier = 1f;
+            AntiCampTimer = 0f;
         }
 
         // ---------------------------------------------------------------
@@ -386,11 +399,19 @@ namespace Pelolelo.Common.Bosses
         }
 
         // Acha um chao solido perto do jogador, com espaco para o boss.
-        protected Vector2 FindGroundNearPlayer(Player player, int maxOffsetTiles)
+        protected Vector2 FindGroundNearPlayer(Player player, int maxOffsetTiles, int preferredSide = 0)
         {
             int playerTileX = (int)(player.Center.X / 16f);
             int playerTileY = (int)(player.Bottom.Y / 16f);
-            int[] offsets = { 0, -4, 4, -7, 7, -10, 10, -14, 14, -18, 18, -22, 22 };
+            int[] offsets = preferredSide == 0
+                ? new[] { 0, -4, 4, -7, 7, -10, 10, -14, 14, -18, 18, -22, 22 }
+                : new[]
+                {
+                    preferredSide * 6, preferredSide * 9, preferredSide * 4,
+                    preferredSide * 12, preferredSide * 15,
+                    -preferredSide * 6, -preferredSide * 9, -preferredSide * 12, 0,
+                    preferredSide * 18, -preferredSide * 15, -preferredSide * 18
+                };
 
             for (int i = 0; i < offsets.Length; i++)
             {
