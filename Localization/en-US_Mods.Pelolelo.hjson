@@ -277,6 +277,12 @@ Projectiles: {
 	ThornSpike.DisplayName: Thorn Spike
 	IceShard.DisplayName: Ice Shard
 	Stalactite.DisplayName: Stalactite
+	SandGlob.DisplayName: Sand Glob
+	Quicksand.DisplayName: Quicksand
+	BrineBubble.DisplayName: Brine Bubble
+	SporeCloud.DisplayName: Spore Cloud
+	GroundShockwave.DisplayName: Ground Shockwave
+	RockPillar.DisplayName: Rock Pillar
 }
 
 Buffs: {
