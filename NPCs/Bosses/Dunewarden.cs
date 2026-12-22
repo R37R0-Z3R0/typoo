@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xna.Framework;
 using Pelolelo.Common.Bosses;
 using Pelolelo.Items.Materials;
@@ -11,18 +12,21 @@ using Terraria.ModLoader;
 namespace Pelolelo.NPCs.Bosses
 {
     // Warden do deserto. Servo e tranca da runa de Sanblo.
-    // Identidade: escaravelho que rola uma bola de areia, cava e da investidas.
-    // Vida: 1800. Fase 2: 900.
+    // Identidade: escaravelho das areias. Se enterra para aparecer debaixo do
+    // jogador, joga bolas de areia que quicam, cria areia movedica e puxa a
+    // presa com uma boca de areia. Uma fase so.
     public class Dunewarden : VirelithBoss
     {
         private const int AttackBoulder = 1;
         private const int AttackBurrow = 2;
-        private const int AttackCharge = 3;
+        private const int AttackQuicksand = 3;
+        private const int AttackMaw = 4;
 
-        private const int Cooldown = 100;
-        private const int PhaseTwoCooldown = 70;
+        private const int Cooldown = 52;
 
-        public override string Texture => "Terraria/Images/NPC_" + NPCID.Antlion;
+        protected override bool HasPhaseTwo => false;
+
+        public override string Texture => "Pelolelo/Assets/NPCs/Bosses/Dunewarden";
 
         protected override Vector3 LightColor => new Vector3(0.28f, 0.22f, 0.1f);
         protected override int DustType => DustID.Dirt;
@@ -30,14 +34,14 @@ namespace Pelolelo.NPCs.Bosses
         public override void SetStaticDefaults()
         {
             base.SetStaticDefaults();
-            Main.npcFrameCount[NPC.type] = Main.npcFrameCount[NPCID.Antlion];
+            Main.npcFrameCount[NPC.type] = 1;
         }
 
         public override void SetDefaults()
         {
-            NPC.scale = 1.8f;
-            NPC.width = 74;
-            NPC.height = 62;
+            NPC.scale = 1f;
+            NPC.width = 104;
+            NPC.height = 80;
             NPC.damage = 16;
             NPC.defense = 6;
             NPC.lifeMax = 1800;
@@ -78,8 +82,12 @@ namespace Pelolelo.NPCs.Bosses
                     UpdateBurrow(player);
                     break;
 
-                case AttackCharge:
-                    UpdateCharge(player);
+                case AttackQuicksand:
+                    UpdateQuicksand(player);
+                    break;
+
+                case AttackMaw:
+                    UpdateMaw(player);
                     break;
 
                 default:
@@ -90,12 +98,21 @@ namespace Pelolelo.NPCs.Bosses
 
         private void UpdateChase(Player player)
         {
-            WalkToward(player, PhaseTwo ? 2.8f : 2.2f, 170f);
-            JumpIfBlocked(player, 8.6f);
+            WalkToward(player, 3.4f, 150f, 0.22f);
+            JumpIfBlocked(player, 9.2f);
+
+            // Pulinhos curtos para nao ficar parado.
+            AttackTimer += 1f;
+
+            if (NPC.velocity.Y == 0f && AttackTimer % 55f == 1f)
+            {
+                float dir = player.Center.X >= NPC.Center.X ? 1f : -1f;
+                NPC.velocity = new Vector2(dir * 4.8f, -7.5f);
+            }
 
             ScratchA += 1f;
 
-            if (ScratchA >= (PhaseTwo ? PhaseTwoCooldown : Cooldown))
+            if (ScratchA >= Cooldown)
             {
                 StartNextAttack();
             }
@@ -106,67 +123,77 @@ namespace Pelolelo.NPCs.Bosses
             ScratchA = 0f;
             AttackTimer = 0f;
 
-            int next = (int)ScratchB % 3;
+            int next = (int)ScratchB % 4;
             ScratchB += 1f;
 
-            Attack = next == 0 ? AttackBoulder : (next == 1 ? AttackBurrow : AttackCharge);
+            Attack = next == 0
+                ? AttackBoulder
+                : next == 1
+                    ? AttackBurrow
+                    : next == 2
+                        ? AttackQuicksand
+                        : AttackMaw;
         }
+
+        // ------------------------------------------------------------------
+        // Poder 1: bolas de areia que quicam
+        // ------------------------------------------------------------------
 
         private void UpdateBoulder(Player player)
         {
-            NPC.velocity.X *= 0.8f;
             AttackTimer += 1f;
+            NPC.velocity.X *= 0.78f;
 
-            if (AttackTimer == 1f)
+            if (AttackTimer == 12f)
             {
                 SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
                 SpawnBoulder(player, 0f);
-
-                if (PhaseTwo)
-                {
-                    SpawnBoulder(player, 0.3f);
-                }
             }
 
-            if (AttackTimer >= 45f)
+            if (AttackTimer == 24f)
+            {
+                SpawnBoulder(player, 0.22f);
+            }
+
+            if (AttackTimer >= 42f)
             {
                 BackToChase();
             }
         }
 
-        private void SpawnBoulder(Player player, float angle)
+        private void SpawnBoulder(Player player, float angleOffset)
         {
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
                 return;
             }
 
-            float fallback = NPC.spriteDirection == 0 ? 1f : NPC.spriteDirection;
-            Vector2 toPlayer = player.Center - NPC.Center;
-            Vector2 direction = toPlayer.Length() > 8f
-                ? toPlayer.SafeNormalize(Vector2.UnitX * fallback)
-                : new Vector2(fallback, 0f);
+            float dir = player.Center.X >= NPC.Center.X ? 1f : -1f;
+            float distance = Math.Min(Math.Abs(player.Center.X - NPC.Center.X), 900f);
+            float speedX = 5.5f + distance / 900f * 3f;
 
-            direction = direction.RotatedBy(angle);
-
-            int damage = PhaseTwo ? 26 : 20;
-            float speed = PhaseTwo ? 8f : 7f;
+            Vector2 velocity = new Vector2(dir * speedX, -6.2f).RotatedBy(angleOffset * dir);
+            Vector2 spawn = NPC.Center + new Vector2(0f, -NPC.height * 0.15f);
 
             Projectile.NewProjectile(
                 NPC.GetSource_FromAI(),
-                NPC.Center + new Vector2(0f, NPC.height * 0.3f),
-                direction * speed,
+                spawn,
+                velocity,
                 ModContent.ProjectileType<SandBoulder>(),
-                damage,
-                1.5f
+                18,
+                2f
             );
         }
 
+        // ------------------------------------------------------------------
+        // Poder 2: se enterra e ataca debaixo do jogador
+        // ------------------------------------------------------------------
+
         private void UpdateBurrow(Player player)
         {
-            const int sink = 24;
-            const int hidden = 14;
-            const int rise = 28;
+            const int sink = 14;
+            const int hidden = 26;
+            const int rise = 14;
 
             NPC.velocity = Vector2.Zero;
             NPC.dontTakeDamage = true;
@@ -183,15 +210,22 @@ namespace Pelolelo.NPCs.Bosses
             {
                 if (AttackTimer == sink + 1f)
                 {
-                    NPC.Center = FindGroundNearPlayer(player, 5);
                     NPC.alpha = 255;
-                    SpawnDust(16, true);
-                    NPC.netUpdate = true;
+                    ScratchA = Main.rand.NextBool() ? 1f : -1f;
                 }
 
-                if (AttackTimer % 4f == 0f)
+                // Monte de areia correndo para debaixo do jogador.
+                Vector2 target = FindGroundNearPlayer(player, 3, (int)ScratchA);
+                NPC.Center = Vector2.Lerp(NPC.Center, target, 0.22f);
+
+                if (AttackTimer % 3f == 0f)
                 {
-                    SpawnDust(3, true);
+                    SpawnDust(2, true);
+                }
+
+                if (AttackTimer == sink + hidden)
+                {
+                    NPC.Center = target;
                 }
             }
             else
@@ -199,6 +233,26 @@ namespace Pelolelo.NPCs.Bosses
                 float elapsed = AttackTimer - sink - hidden;
                 NPC.alpha = (int)MathHelper.Lerp(255f, 0f, MathHelper.Clamp(elapsed / rise, 0f, 1f));
                 SpawnDust(3);
+
+                if (AttackTimer == sink + hidden + 1f)
+                {
+                    SpawnDust(18, true);
+                    SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
+
+                    if (Main.netMode != NetmodeID.MultiplayerClient)
+                    {
+                        float dir = player.Center.X >= NPC.Center.X ? 1f : -1f;
+
+                        Projectile.NewProjectile(
+                            NPC.GetSource_FromAI(),
+                            NPC.Center + new Vector2(0f, -20f),
+                            new Vector2(dir * 4.5f, -8f),
+                            ModContent.ProjectileType<SandGlob>(),
+                            16,
+                            1.5f
+                        );
+                    }
+                }
             }
 
             if (AttackTimer >= sink + hidden + rise)
@@ -211,41 +265,115 @@ namespace Pelolelo.NPCs.Bosses
             }
         }
 
-        private void UpdateCharge(Player player)
+        // ------------------------------------------------------------------
+        // Poder 3: areia movedica
+        // ------------------------------------------------------------------
+
+        private void UpdateQuicksand(Player player)
         {
-            const int windup = 32;
+            AttackTimer += 1f;
+            NPC.velocity.X *= 0.8f;
+
+            if (AttackTimer == 1f)
+            {
+                SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
+            }
+
+            if (AttackTimer == 14f || AttackTimer == 22f || AttackTimer == 30f)
+            {
+                int index = (int)((AttackTimer - 14f) / 8f);
+                SpawnGlob(player, (index - 1) * 150f);
+            }
+
+            if (AttackTimer >= 46f)
+            {
+                BackToChase();
+            }
+        }
+
+        private void SpawnGlob(Player player, float offsetX)
+        {
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+            {
+                return;
+            }
+
+            Vector2 spawn = NPC.Center + new Vector2(0f, -NPC.height * 0.25f);
+            float targetX = player.Bottom.X + offsetX;
+            float dx = targetX - spawn.X;
+            float flightTime = MathHelper.Clamp(Math.Abs(dx) / 6.5f + 18f, 34f, 58f);
+            float gravity = 0.3f;
+            float velY = (player.Bottom.Y - spawn.Y - 0.5f * gravity * flightTime * flightTime) / flightTime;
+
+            Projectile.NewProjectile(
+                NPC.GetSource_FromAI(),
+                spawn,
+                new Vector2(dx / flightTime, velY),
+                ModContent.ProjectileType<SandGlob>(),
+                14,
+                1f
+            );
+        }
+
+        // ------------------------------------------------------------------
+        // Poder 4: boca de areia puxa o jogador (funciona por tras de paredes)
+        // ------------------------------------------------------------------
+
+        private void UpdateMaw(Player player)
+        {
+            const int windup = 16;
+            const int pull = 46;
 
             AttackTimer += 1f;
+            NPC.velocity.X *= 0.7f;
 
             if (AttackTimer <= windup)
             {
-                NPC.velocity.X *= 0.7f;
-
-                if (AttackTimer == 1f)
+                if (AttackTimer % 4f == 0f)
                 {
-                    SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
-                }
-
-                if (AttackTimer % 5f == 0f)
-                {
-                    SpawnDust(2);
+                    SpawnDust(2, true);
                 }
 
                 return;
             }
 
-            if (AttackTimer == windup + 1f)
+            if (AttackTimer <= windup + pull)
             {
-                ScratchA = player.Center.X >= NPC.Center.X ? 1f : -1f;
+                if (AttackTimer == windup + 1f)
+                {
+                    SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
+                }
+
+                Vector2 toBoss = NPC.Center - player.Center;
+                float distance = toBoss.Length();
+
+                if (distance > 1f && distance < 1100f)
+                {
+                    float dirX = toBoss.X / distance;
+                    float strength = distance > 260f ? 0.4f : 0.18f;
+                    player.velocity.X = MathHelper.Clamp(player.velocity.X + dirX * strength, -9f, 9f);
+
+                    // Dificulta pular para escapar.
+                    if (player.velocity.Y < 0f)
+                    {
+                        player.velocity.Y *= 0.9f;
+                    }
+                }
+
+                // Poeira de areia sendo sugada para a boca do boss.
+                for (int i = 0; i < 2; i++)
+                {
+                    Vector2 spawn = player.Center + Main.rand.NextVector2Circular(220f, 160f);
+                    Vector2 dir = (NPC.Center - spawn).SafeNormalize(Vector2.UnitX);
+                    Dust dust = Dust.NewDustDirect(spawn, 4, 4, DustID.Sand, 0f, 0f, 120, default, 1.3f);
+                    dust.velocity = dir * Main.rand.NextFloat(5f, 9f);
+                    dust.noGravity = true;
+                }
+
+                return;
             }
 
-            NPC.velocity.X = ScratchA * (PhaseTwo ? 11.5f : 9.5f);
-
-            if (AttackTimer >= windup + 50f || NPC.collideX)
-            {
-                NPC.velocity.X *= 0.3f;
-                BackToChase();
-            }
+            BackToChase();
         }
 
         private void BackToChase()
@@ -253,6 +381,7 @@ namespace Pelolelo.NPCs.Bosses
             Attack = 0f;
             AttackTimer = 0f;
             ScratchA = 0f;
+            NPC.alpha = 0;
             NPC.dontTakeDamage = false;
             NPC.noGravity = false;
             NPC.noTileCollide = false;

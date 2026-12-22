@@ -11,19 +11,22 @@ using Terraria.ModLoader;
 namespace Pelolelo.NPCs.Bosses
 {
     // Warden da praia. Servo e tranca da runa de Seave.
-    // Identidade: caranguejo gigante com concha de coral. Fecha a concha para
-    // aguentar dano, empurra o jogador com ondas e da saltos com as pinças.
-    // Vida: 2200. Fase 2: 1100.
+    // Identidade: caranguejo gigante com concha de coral. Chama mini tsunamis
+    // que empurram, solta bolhas que atravessam paredes, rola na concha como
+    // uma bola de pinball (e fica tonto depois) e da saltos com as pinças.
+    // Uma fase so.
     public class Tidewarden : VirelithBoss
     {
-        private const int AttackGuard = 1;
-        private const int AttackWave = 2;
-        private const int AttackLeap = 3;
+        private const int AttackWave = 1;
+        private const int AttackBubbles = 2;
+        private const int AttackShell = 3;
+        private const int AttackLeap = 4;
 
-        private const int Cooldown = 100;
-        private const int PhaseTwoCooldown = 70;
+        private const int Cooldown = 54;
 
-        public override string Texture => "Terraria/Images/NPC_" + NPCID.Crab;
+        protected override bool HasPhaseTwo => false;
+
+        public override string Texture => "Pelolelo/Assets/NPCs/Bosses/Tidewarden";
 
         protected override Vector3 LightColor => new Vector3(0.1f, 0.25f, 0.35f);
         protected override int DustType => DustID.Smoke;
@@ -31,14 +34,14 @@ namespace Pelolelo.NPCs.Bosses
         public override void SetStaticDefaults()
         {
             base.SetStaticDefaults();
-            Main.npcFrameCount[NPC.type] = Main.npcFrameCount[NPCID.Crab];
+            Main.npcFrameCount[NPC.type] = 1;
         }
 
         public override void SetDefaults()
         {
-            NPC.scale = 2.2f;
-            NPC.width = 84;
-            NPC.height = 60;
+            NPC.scale = 1f;
+            NPC.width = 104;
+            NPC.height = 84;
             NPC.damage = 18;
             NPC.defense = 8;
             NPC.lifeMax = 2200;
@@ -71,12 +74,16 @@ namespace Pelolelo.NPCs.Bosses
         {
             switch ((int)Attack)
             {
-                case AttackGuard:
-                    UpdateGuard(player);
-                    break;
-
                 case AttackWave:
                     UpdateWave(player);
+                    break;
+
+                case AttackBubbles:
+                    UpdateBubbles(player);
+                    break;
+
+                case AttackShell:
+                    UpdateShell(player);
                     break;
 
                 case AttackLeap:
@@ -91,13 +98,12 @@ namespace Pelolelo.NPCs.Bosses
 
         private void UpdateChase(Player player)
         {
-            NPC.takenDamageMultiplier = 1f;
-            WalkToward(player, PhaseTwo ? 3.0f : 2.4f, 170f);
-            JumpIfBlocked(player, 8.2f);
+            WalkToward(player, 3.0f, 140f, 0.22f);
+            JumpIfBlocked(player, 9.0f);
 
             ScratchA += 1f;
 
-            if (ScratchA >= (PhaseTwo ? PhaseTwoCooldown : Cooldown))
+            if (ScratchA >= Cooldown)
             {
                 StartNextAttack();
             }
@@ -108,83 +114,197 @@ namespace Pelolelo.NPCs.Bosses
             ScratchA = 0f;
             AttackTimer = 0f;
 
-            int next = (int)ScratchB % 3;
+            int next = (int)ScratchB % 4;
             ScratchB += 1f;
 
-            Attack = next == 0 ? AttackWave : (next == 1 ? AttackGuard : AttackLeap);
+            Attack = next == 0
+                ? AttackWave
+                : next == 1
+                    ? AttackShell
+                    : next == 2
+                        ? AttackBubbles
+                        : AttackLeap;
         }
 
-        private void UpdateGuard(Player player)
-        {
-            AttackTimer += 1f;
-            NPC.velocity.X *= 0.6f;
-
-            // Concha fechada: toma so 25% do dano.
-            NPC.takenDamageMultiplier = 0.25f;
-
-            if (AttackTimer % 4f == 0f)
-            {
-                SpawnDust(2);
-            }
-
-            if (AttackTimer >= 150f)
-            {
-                NPC.takenDamageMultiplier = 1f;
-
-                if (PhaseTwo)
-                {
-                    SpawnWave(player, -1);
-                    SpawnWave(player, 1);
-                }
-
-                BackToChase();
-            }
-        }
+        // ------------------------------------------------------------------
+        // Poder 1: mini tsunami que empurra o jogador
+        // ------------------------------------------------------------------
 
         private void UpdateWave(Player player)
         {
             AttackTimer += 1f;
-            NPC.velocity.X *= 0.8f;
+            NPC.velocity.X *= 0.75f;
 
-            if (AttackTimer == 1f)
+            if (AttackTimer == 12f)
             {
-                SpawnWave(player, -1);
-                SpawnWave(player, 1);
-
-                if (PhaseTwo)
-                {
-                    SpawnWave(player, 0);
-                }
+                SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
+                SpawnDust(5, true);
             }
 
-            if (AttackTimer >= 40f)
+            if (AttackTimer == 24f)
+            {
+                float dir = player.Center.X >= NPC.Center.X ? 1f : -1f;
+                SpawnWave(new Vector2(NPC.Center.X + dir * 30f, NPC.Bottom.Y - 34f), dir);
+            }
+
+            // Segunda onda vem de tras do jogador e o empurra de volta.
+            if (AttackTimer == 50f)
+            {
+                float dir = player.Center.X >= NPC.Center.X ? 1f : -1f;
+                SpawnWave(new Vector2(player.Center.X - dir * 520f, player.Bottom.Y - 34f), dir);
+            }
+
+            if (AttackTimer >= 72f)
             {
                 BackToChase();
             }
         }
 
-        private void SpawnWave(Player player, int side)
+        private void SpawnWave(Vector2 spawn, float dir)
         {
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
                 return;
             }
 
-            float dir = side == 0
-                ? (player.Center.X >= NPC.Center.X ? 1f : -1f)
-                : side;
-            Vector2 spawn = new Vector2(NPC.Center.X + dir * NPC.width * 0.5f, NPC.Bottom.Y - 18f);
-            int damage = PhaseTwo ? 24 : 18;
-
             Projectile.NewProjectile(
                 NPC.GetSource_FromAI(),
                 spawn,
-                new Vector2(dir * 6.5f, 0f),
+                new Vector2(dir * 7.5f, 0f),
                 ModContent.ProjectileType<TideWave>(),
-                damage,
-                6f
+                18,
+                8f
             );
         }
+
+        // ------------------------------------------------------------------
+        // Poder 2: bolhas de salmoura que atravessam paredes
+        // ------------------------------------------------------------------
+
+        private void UpdateBubbles(Player player)
+        {
+            AttackTimer += 1f;
+            NPC.velocity.X *= 0.8f;
+
+            if (AttackTimer == 12f || AttackTimer == 24f || AttackTimer == 36f)
+            {
+                if (AttackTimer == 12f)
+                {
+                    SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
+                }
+
+                SpawnBubbleVolley(player);
+            }
+
+            if (AttackTimer >= 62f)
+            {
+                BackToChase();
+            }
+        }
+
+        private void SpawnBubbleVolley(Player player)
+        {
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+            {
+                return;
+            }
+
+            float dir = player.Center.X >= NPC.Center.X ? 1f : -1f;
+            Vector2 origin = NPC.Center + new Vector2(dir * 30f, -10f);
+            Vector2 aim = (player.Center - origin).SafeNormalize(new Vector2(dir, 0f));
+
+            for (int i = 0; i < 3; i++)
+            {
+                float angle = (i - 1) * 0.26f;
+
+                Projectile.NewProjectile(
+                    NPC.GetSource_FromAI(),
+                    origin,
+                    aim.RotatedBy(angle) * 4.6f,
+                    ModContent.ProjectileType<BrineBubble>(),
+                    15,
+                    2f
+                );
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // Poder 3: bola de pinball na concha, depois fica tonto
+        // ------------------------------------------------------------------
+
+        private void UpdateShell(Player player)
+        {
+            const int windup = 14;
+            const int roll = 82;
+
+            AttackTimer += 1f;
+
+            if (AttackTimer <= windup)
+            {
+                NPC.velocity.X *= 0.7f;
+                NPC.takenDamageMultiplier = 0.55f;
+
+                if (AttackTimer == 1f)
+                {
+                    SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
+                }
+
+                if (AttackTimer % 4f == 0f)
+                {
+                    SpawnDust(3, true);
+                }
+
+                return;
+            }
+
+            if (AttackTimer <= windup + roll)
+            {
+                NPC.takenDamageMultiplier = 0.55f;
+
+                float dir = player.Center.X >= NPC.Center.X ? 1f : -1f;
+                NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, dir * 10.5f, 0.14f);
+
+                bool needHop = NPC.velocity.Y == 0f
+                    && (NPC.collideX || AttackTimer % 16f == 0f || player.Center.Y < NPC.Center.Y - 70f);
+
+                if (needHop)
+                {
+                    NPC.velocity.Y = -8.8f;
+                }
+
+                if (AttackTimer % 2f == 0f)
+                {
+                    SpawnDust(1, true);
+                }
+
+                return;
+            }
+
+            if (AttackTimer <= windup + roll + 38)
+            {
+                // Tonto: concha aberta, toma mais dano.
+                NPC.velocity.X *= 0.75f;
+                NPC.takenDamageMultiplier = 1.35f;
+
+                if (AttackTimer == windup + roll + 1f)
+                {
+                    SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
+                }
+
+                if (AttackTimer % 5f == 0f)
+                {
+                    SpawnDust(2);
+                }
+
+                return;
+            }
+
+            BackToChase();
+        }
+
+        // ------------------------------------------------------------------
+        // Poder 4: dois saltos com as pinças
+        // ------------------------------------------------------------------
 
         private void UpdateLeap(Player player)
         {
@@ -193,20 +313,21 @@ namespace Pelolelo.NPCs.Bosses
             if (AttackTimer == 1f)
             {
                 float dir = player.Center.X >= NPC.Center.X ? 1f : -1f;
-                NPC.velocity = new Vector2(dir * 5.5f, -10.5f);
+                NPC.velocity = new Vector2(dir * 6.0f, -10.5f);
                 SoundEngine.PlaySound(SoundID.Item1, NPC.Center);
             }
 
-            if (AttackTimer > 15f && NPC.velocity.Y == 0f)
+            if (AttackTimer > 12f && NPC.velocity.Y == 0f)
             {
-                SpawnDust(8, true);
+                SpawnDust(10, true);
+                SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
 
-                if (PhaseTwo && ScratchA < 1f)
+                if (ScratchA < 1f)
                 {
                     ScratchA = 1f;
                     float dir = player.Center.X >= NPC.Center.X ? 1f : -1f;
-                    NPC.velocity = new Vector2(dir * 5.5f, -9.5f);
-                    AttackTimer = 16f;
+                    NPC.velocity = new Vector2(dir * 6.5f, -9f);
+                    AttackTimer = 13f;
                     return;
                 }
 
@@ -214,7 +335,7 @@ namespace Pelolelo.NPCs.Bosses
                 return;
             }
 
-            if (AttackTimer > 180f)
+            if (AttackTimer > 200f)
             {
                 BackToChase();
             }
