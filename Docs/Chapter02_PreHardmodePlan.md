@@ -30,26 +30,26 @@ Os Wardens continuam soltando Living Bark e Root Fiber como antes.
 
 | Arma | Dano | Efeito | Receita (Anvil) |
 | --- | ---: | --- | --- |
-| Dune Boomerang | 18 | Vai, curva de leve, volta para a mão. Quica sem morrer. 50% de chance de aplica Slow (2s). | Dune Core 3 + Living Bark 8 + Sand Block 25 |
-| Stone Spear | 22 | Lança de estocada: alcance maior que espada e empurrão forte. | Stone Core 3 + Living Bark 12 |
-| Thorn Yoyo | 16 | Ioio vanilla. Envenena e marca o alvo para os summons atacarem primeiro. | Thorn Core 3 + Living Bark 8 + Jungle Spores 6 |
-| Frostbite Saber | 26 | Cada golpe aplica Frostburn (3s). 25% de chance de aplica Slow (2s). Auto-reuse. | Frost Core 3 + Living Bark 12 + Ice Block 25 |
+| Dune Boomerang | 16 | Vai, curva de leve, volta para a mão. Quica nos blocos. Acerta 1 inimigo e some. 50% de chance de aplica Slow (2s). | Dune Core 3 + Living Bark 8 + Sand Block 25 |
+| Stone Spear | 20 | Lança de estocada: alcance maior que espada e empurrão forte. Acerta 1 inimigo. | Stone Core 3 + Living Bark 12 |
+| Thorn Yoyo | 15 | Ioio vanilla. Envenena e marca o alvo para os summons atacarem primeiro. | Thorn Core 3 + Living Bark 8 + Jungle Spores 6 |
+| Frostbite Saber | 22 | Cada golpe aplica Frostburn (2s). 25% de chance de aplica Slow (1,5s). Auto-reuse. | Frost Core 3 + Living Bark 12 + Ice Block 25 |
 
 ### Ranged (3)
 
 | Arma | Dano | Efeito | Receita (Anvil) |
 | --- | ---: | --- | --- |
-| Scarab Bow | 14 | Usa flechas. 35% de chance de soltar junto uma pelota de areia que quica nos blocos. | Dune Core 3 + Living Bark 10 + Antlion Mandible 3 |
-| Sand Ball | 20 | Arremesso consumível. Cai com gravidade e quica até 3 vezes. Craft gera 40. | Dune Core 2 + Sand Block 30 |
-| Brine Blaster | 15 | Sem munição. Dispara 2 bolhas em leque leve. A bolha atravessa até 2 inimigos e aplica Wet. | Brine Core 4 + Living Bark 10 + Coral 10 + Gel 15 |
+| Scarab Bow | 14 | Usa flechas (tiro mais lento). 25% de chance de soltar junto uma pelota de areia que quica nos blocos. Acerta 1 inimigo. | Dune Core 3 + Living Bark 10 + Antlion Mandible 3 |
+| Sand Ball | 18 | Arremesso consumível. Cai com gravidade e quica nos blocos. Acerta 1 inimigo. Craft gera 40. | Dune Core 2 + Sand Block 30 |
+| Brine Blaster | 11 | Sem munição. Dispara 2 bolhas em leque leve. Cada bolha acerta 1 inimigo e aplica Wet. | Brine Core 4 + Living Bark 10 + Coral 10 + Gel 15 |
 
 ### Magic (3)
 
 | Arma | Dano | Efeito | Receita |
 | --- | ---: | --- | --- |
-| Dune Staff | 20 | Raio de areia que quica nos blocos até 2 vezes. | Dune Core 4 + Living Bark 10 + Fallen Star 2 (Anvil) |
-| Thorn Tome | 18 | Livro. Dispara 3 espinhos em leque; cada um envenena. | Thorn Core 3 + Book 1 + Living Bark 10 (Bookcase) |
-| Brine Tome | 24 | Livro. Orbe lento que atravessa até 3 inimigos e aplica Slow. | Brine Core 3 + Book 1 + Coral 8 + Gel 10 (Bookcase) |
+| Dune Staff | 18 | Raio de areia que quica nos blocos e acerta 1 inimigo. | Dune Core 4 + Living Bark 10 + Fallen Star 2 (Anvil) |
+| Thorn Tome | 11 | Livro. Dispara 3 espinhos em leque; cada um acerta 1 inimigo e envenena. | Thorn Core 3 + Book 1 + Living Bark 10 (Bookcase) |
+| Brine Tome | 22 | Livro. Orbe lento que acerta 1 inimigo e aplica Slow. | Brine Core 3 + Book 1 + Coral 8 + Gel 10 (Bookcase) |
 
 ### Summon (4)
 
@@ -58,7 +58,7 @@ Os Wardens continuam soltando Living Bark e Root Fiber como antes.
 | Thorn Whip | 14 | Chicote. Acertos envenenam e mandam os summons focarem o alvo. 14 segmentos. | Thorn Core 4 + Living Bark 10 + Vine Rope 10 (Anvil) |
 | Brine Lash | 16 | Chicote mais longo e mais lento. Aplica Slow e Wet. 18 segmentos. | Brine Core 4 + Living Bark 10 + Coral 10 + Gel 10 (Anvil) |
 | Thornling Staff | 12 | Invoca um Thornling voador que persegue e morde o inimigo mais perto. | Thorn Core 4 + Living Bark 10 + Jungle Spores 6 (Anvil) |
-| Brine Lantern | 10 | Invoca uma água-viva flutuante que fica perto do jogador e atira bolhas. | Brine Core 4 + Living Bark 10 + Coral 8 + Fallen Star 1 (Anvil) |
+| Brine Lantern | 12 | Invoca uma água-viva flutuante que fica perto do jogador e atira bolhas. | Brine Core 4 + Living Bark 10 + Coral 8 + Fallen Star 1 (Anvil) |
 
 Observação: os summons contam pelo número de projéteis ativos do jogador (limite = `maxMinions`), no mesmo estilo do Bestiary of Living Ink.
 

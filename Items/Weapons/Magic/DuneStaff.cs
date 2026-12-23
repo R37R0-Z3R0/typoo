@@ -6,7 +6,7 @@ using Terraria.ModLoader;
 
 namespace Pelolelo.Items.Weapons.Magic
 {
-    // Cajado do deserto. O raio de areia quica nos blocos e ainda pode acertar outro inimigo.
+    // Cajado do deserto. O raio de areia quica nos blocos e acerta um inimigo.
     public class DuneStaff : ModItem
     {
         public override string Texture => "Pelolelo/Assets/Items/Weapons/Magic/DuneStaff";
@@ -18,15 +18,15 @@ namespace Pelolelo.Items.Weapons.Magic
 
         public override void SetDefaults()
         {
-            Item.damage = 20;
+            Item.damage = 18;
             Item.DamageType = DamageClass.Magic;
             Item.width = 36;
             Item.height = 36;
-            Item.useTime = 22;
-            Item.useAnimation = 24;
+            Item.useTime = 24;
+            Item.useAnimation = 26;
             Item.useStyle = ItemUseStyleID.Shoot;
             Item.noMelee = true;
-            Item.mana = 8;
+            Item.mana = 10;
             Item.shoot = ModContent.ProjectileType<SandBoltProj>();
             Item.shootSpeed = 9f;
             Item.knockBack = 3f;

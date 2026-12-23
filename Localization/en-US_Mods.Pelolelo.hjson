@@ -316,7 +316,7 @@ Items: {
 
 	BrineTome: {
 		DisplayName: Brine Tome
-		Tooltip: Fires a slow orb that pierces enemies and slows them.
+		Tooltip: Fires a slow orb that slows what it hits.
 	}
 
 	ThornWhip: {

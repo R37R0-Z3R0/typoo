@@ -5,7 +5,7 @@ using Terraria.ModLoader;
 
 namespace Pelolelo.Projectiles.Magic
 {
-    // Orbe do Brine Tome. Atravessa ate 3 inimigos e deixa eles lentos.
+    // Orbe do Brine Tome. Acerta um inimigo e deixa ele lento.
     public class BrineOrbProj : ModProjectile
     {
         public override string Texture => "Pelolelo/Assets/Projectiles/Magic/BrineOrb";
@@ -17,11 +17,9 @@ namespace Pelolelo.Projectiles.Magic
             Projectile.friendly = true;
             Projectile.hostile = false;
             Projectile.DamageType = DamageClass.Magic;
-            Projectile.penetrate = 3;
+            Projectile.penetrate = 1;
             Projectile.timeLeft = 240;
             Projectile.tileCollide = true;
-            Projectile.usesLocalNPCImmunity = true;
-            Projectile.localNPCHitCooldown = 18;
             Projectile.aiStyle = -1;
         }
 

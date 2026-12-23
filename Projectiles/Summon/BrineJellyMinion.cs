@@ -119,7 +119,7 @@ namespace Pelolelo.Projectiles.Summon
                 1f,
                 Projectile.owner);
 
-            Projectile.ai[0] = 48f;
+            Projectile.ai[0] = 60f;
         }
     }
 }

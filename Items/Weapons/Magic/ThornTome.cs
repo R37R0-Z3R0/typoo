@@ -15,15 +15,15 @@ namespace Pelolelo.Items.Weapons.Magic
 
         public override void SetDefaults()
         {
-            Item.damage = 18;
+            Item.damage = 11;
             Item.DamageType = DamageClass.Magic;
             Item.width = 26;
             Item.height = 26;
-            Item.useTime = 26;
-            Item.useAnimation = 28;
+            Item.useTime = 32;
+            Item.useAnimation = 34;
             Item.useStyle = ItemUseStyleID.Shoot;
             Item.noMelee = true;
-            Item.mana = 10;
+            Item.mana = 12;
             Item.shoot = ModContent.ProjectileType<ThornSpikeProj>();
             Item.shootSpeed = 10f;
             Item.knockBack = 2f;

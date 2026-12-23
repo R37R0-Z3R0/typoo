@@ -6,14 +6,14 @@ using Terraria.ModLoader;
 
 namespace Pelolelo.Items.Weapons.Magic
 {
-    // Livro do oceano. O orbe atravessa inimigos e deixa eles lentos.
+    // Livro do oceano. O orbe acerta um inimigo e deixa ele lento.
     public class BrineTome : ModItem
     {
         public override string Texture => "Pelolelo/Assets/Items/Weapons/Magic/BrineTome";
 
         public override void SetDefaults()
         {
-            Item.damage = 24;
+            Item.damage = 22;
             Item.DamageType = DamageClass.Magic;
             Item.width = 26;
             Item.height = 26;
