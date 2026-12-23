@@ -26,7 +26,7 @@ namespace Pelolelo.NPCs.Bosses
         private const int AttackLash = 4;
         private const int AttackDashSecond = 5;
 
-        private const int Cooldown = 50;
+        private const int Cooldown = 90;
 
         protected override bool HasPhaseTwo => false;
 
@@ -121,16 +121,16 @@ namespace Pelolelo.NPCs.Bosses
 
         private void UpdateChase(Player player)
         {
-            WalkToward(player, 3.1f, 130f, 0.24f);
-            JumpIfBlocked(player, 9.4f);
+            WalkToward(player, 2.5f, 140f, 0.18f);
+            JumpIfBlocked(player, 8.6f);
 
             // Pulo de mante-religiosa para pressionar o jogador.
             AttackTimer += 1f;
 
-            if (NPC.velocity.Y == 0f && AttackTimer % 70f == 1f)
+            if (NPC.velocity.Y == 0f && AttackTimer % 110f == 1f)
             {
                 float dir = player.Center.X >= NPC.Center.X ? 1f : -1f;
-                NPC.velocity = new Vector2(dir * 5.6f, -8.6f);
+                NPC.velocity = new Vector2(dir * 4.8f, -7.8f);
             }
 
             ScratchA += 1f;
@@ -169,11 +169,17 @@ namespace Pelolelo.NPCs.Bosses
 
             if (AttackTimer == 1f)
             {
+                // Aviso antes dos espinhos sairem.
                 SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
+                SpawnDust(4, true);
+            }
+
+            if (AttackTimer == 14f)
+            {
                 SpawnSpikeLine(player);
             }
 
-            if (AttackTimer >= 36f)
+            if (AttackTimer >= 48f)
             {
                 BackToChase();
             }
@@ -252,13 +258,13 @@ namespace Pelolelo.NPCs.Bosses
                 SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
             }
 
-            if (AttackTimer == 12f || AttackTimer == 20f || AttackTimer == 28f)
+            if (AttackTimer == 16f || AttackTimer == 26f || AttackTimer == 36f)
             {
-                int index = (int)((AttackTimer - 12f) / 8f);
+                int index = (int)((AttackTimer - 16f) / 10f);
                 SpawnSpore(player, (index - 1) * 90f);
             }
 
-            if (AttackTimer >= 46f)
+            if (AttackTimer >= 56f)
             {
                 BackToChase();
             }
@@ -292,9 +298,9 @@ namespace Pelolelo.NPCs.Bosses
 
         private void UpdateDash(Player player)
         {
-            const int firstWindup = 22;
-            const int secondWindup = 10;
-            const int dashTicks = 15;
+            const int firstWindup = 30;
+            const int secondWindup = 20;
+            const int dashTicks = 13;
 
             float windup = (int)Attack == AttackDash ? firstWindup : secondWindup;
             AttackTimer += 1f;
@@ -322,7 +328,7 @@ namespace Pelolelo.NPCs.Bosses
                 SoundEngine.PlaySound(SoundID.Item1, NPC.Center);
             }
 
-            NPC.velocity.X = ScratchA * 15f;
+            NPC.velocity.X = ScratchA * 12f;
 
             if (AttackTimer % 2f == 0f)
             {
@@ -351,7 +357,7 @@ namespace Pelolelo.NPCs.Bosses
 
         private void UpdateLash(Player player)
         {
-            const int windup = 30;
+            const int windup = 36;
 
             AttackTimer += 1f;
             NPC.velocity.X *= 0.8f;
@@ -392,14 +398,14 @@ namespace Pelolelo.NPCs.Bosses
                         player.Hurt(PlayerDeathReason.ByNPC(NPC.whoAmI), 15, hitDir);
                     }
 
-                    player.velocity = pull * 13.5f + new Vector2(0f, -3.5f);
+                    player.velocity = pull * 11.5f + new Vector2(0f, -3.5f);
                     SoundEngine.PlaySound(SoundID.Item1, player.Center);
                 }
 
                 SpawnDust(8, true);
             }
 
-            if (AttackTimer >= windup + 16f)
+            if (AttackTimer >= windup + 20f)
             {
                 BackToChase();
             }

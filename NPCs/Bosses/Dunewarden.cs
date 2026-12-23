@@ -26,6 +26,14 @@ namespace Pelolelo.NPCs.Bosses
 
         protected override bool HasPhaseTwo => false;
 
+        // Enterrado: nao pode ser teleportado pelo anti-camp nem machucar por contato.
+        protected override bool SuppressAntiCamp => (int)Attack == AttackBurrow;
+
+        protected override bool CanHitPlayerNow()
+        {
+            return (int)Attack != AttackBurrow;
+        }
+
         public override string Texture => "Pelolelo/Assets/NPCs/Bosses/Dunewarden";
 
         protected override Vector3 LightColor => new Vector3(0.28f, 0.22f, 0.1f);
@@ -191,78 +199,106 @@ namespace Pelolelo.NPCs.Bosses
 
         private void UpdateBurrow(Player player)
         {
-            const int sink = 14;
-            const int hidden = 26;
-            const int rise = 14;
+            const int sink = 12;
+            const int hidden = 34;
+            const int emerge = 16;
 
-            NPC.velocity = Vector2.Zero;
-            NPC.dontTakeDamage = true;
             NPC.noGravity = true;
             NPC.noTileCollide = true;
+            NPC.dontTakeDamage = true;
             AttackTimer += 1f;
 
             if (AttackTimer <= sink)
             {
+                // Afunda: some devagar enquanto levanta poeira.
+                NPC.velocity = new Vector2(0f, 2.2f);
                 NPC.alpha = (int)MathHelper.Lerp(0f, 255f, AttackTimer / sink);
-                SpawnDust(3);
-            }
-            else if (AttackTimer <= sink + hidden)
-            {
-                if (AttackTimer == sink + 1f)
+                SpawnDust(4, true);
+
+                if (AttackTimer == 1f)
                 {
-                    NPC.alpha = 255;
+                    SoundEngine.PlaySound(SoundID.Dig, NPC.Center);
                     ScratchA = Main.rand.NextBool() ? 1f : -1f;
                 }
 
-                // Monte de areia correndo para debaixo do jogador.
-                Vector2 target = FindGroundNearPlayer(player, 3, (int)ScratchA);
-                NPC.Center = Vector2.Lerp(NPC.Center, target, 0.22f);
+                return;
+            }
 
-                if (AttackTimer % 3f == 0f)
+            if (AttackTimer <= sink + hidden)
+            {
+                // Escondido: anda rapido debaixo da terra ate o jogador.
+                if (AttackTimer == sink + 1f)
                 {
-                    SpawnDust(2, true);
+                    NPC.alpha = 255;
+                    NPC.velocity = Vector2.Zero;
+                }
+
+                Vector2 target = FindGroundNearPlayer(player, 2, (int)ScratchA);
+                NPC.Center = Vector2.Lerp(NPC.Center, target, 0.4f);
+
+                // Monte de areia correndo pelo chao.
+                for (int i = 0; i < 2; i++)
+                {
+                    Vector2 pos = new Vector2(
+                        NPC.Center.X + Main.rand.NextFloat(-34f, 34f),
+                        NPC.Bottom.Y - 6f
+                    );
+                    Dust dust = Dust.NewDustDirect(pos, 8, 8, DustID.Sand, Main.rand.NextFloat(-2.5f, 2.5f), Main.rand.NextFloat(-3.5f, -1f), 100, default, 1.6f);
+                    dust.noGravity = true;
                 }
 
                 if (AttackTimer == sink + hidden)
                 {
                     NPC.Center = target;
                 }
+
+                return;
             }
-            else
+
+            if (AttackTimer <= sink + hidden + emerge)
             {
-                float elapsed = AttackTimer - sink - hidden;
-                NPC.alpha = (int)MathHelper.Lerp(255f, 0f, MathHelper.Clamp(elapsed / rise, 0f, 1f));
-                SpawnDust(3);
+                // Sai debaixo do jogador: pula, levanta areia e cospe bolas de areia.
+                float elapsed = AttackTimer - sink - hidden - 1f;
 
                 if (AttackTimer == sink + hidden + 1f)
                 {
-                    SpawnDust(18, true);
+                    NPC.alpha = 255;
+                    NPC.noGravity = false;
+                    NPC.noTileCollide = false;
+
+                    float dir = player.Center.X >= NPC.Center.X ? 1f : -1f;
+                    NPC.velocity = new Vector2(dir * 3.5f, -9.5f);
+                    SpawnDust(22, true);
                     SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
 
                     if (Main.netMode != NetmodeID.MultiplayerClient)
                     {
-                        float dir = player.Center.X >= NPC.Center.X ? 1f : -1f;
+                        for (int i = -1; i <= 1; i++)
+                        {
+                            Vector2 velocity = new Vector2(dir * 3.2f + i * 2.6f, -8.2f);
 
-                        Projectile.NewProjectile(
-                            NPC.GetSource_FromAI(),
-                            NPC.Center + new Vector2(0f, -20f),
-                            new Vector2(dir * 4.5f, -8f),
-                            ModContent.ProjectileType<SandGlob>(),
-                            16,
-                            1.5f
-                        );
+                            Projectile.NewProjectile(
+                                NPC.GetSource_FromAI(),
+                                NPC.Center + new Vector2(0f, -20f),
+                                velocity,
+                                ModContent.ProjectileType<SandGlob>(),
+                                16,
+                                1.5f
+                            );
+                        }
                     }
                 }
+
+                NPC.alpha = (int)MathHelper.Lerp(255f, 0f, MathHelper.Clamp(elapsed / (emerge - 2f), 0f, 1f));
+                SpawnDust(2, true);
+                return;
             }
 
-            if (AttackTimer >= sink + hidden + rise)
-            {
-                NPC.alpha = 0;
-                NPC.dontTakeDamage = false;
-                NPC.noGravity = false;
-                NPC.noTileCollide = false;
-                BackToChase();
-            }
+            NPC.alpha = 0;
+            NPC.dontTakeDamage = false;
+            NPC.noGravity = false;
+            NPC.noTileCollide = false;
+            BackToChase();
         }
 
         // ------------------------------------------------------------------

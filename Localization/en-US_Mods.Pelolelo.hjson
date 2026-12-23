@@ -276,6 +276,7 @@ Projectiles: {
 	TideWave.DisplayName: Tide Wave
 	ThornSpike.DisplayName: Thorn Spike
 	IceShard.DisplayName: Ice Shard
+	FrostShard.DisplayName: Frost Shard
 	Stalactite.DisplayName: Stalactite
 	SandGlob.DisplayName: Sand Glob
 	Quicksand.DisplayName: Quicksand
