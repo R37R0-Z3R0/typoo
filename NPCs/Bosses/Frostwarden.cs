@@ -13,9 +13,9 @@ namespace Pelolelo.NPCs.Bosses
 {
     // Warden do gelo. Servo e tranca da runa de Nix.
     // Identidade: cervo de gelo. Investe com chifres de estaca (e fica preso
-    // na parede quando erra), pula esmagando com anel de estacas, sopra um
-    // vento gelado que deixa lento e solta uma nova de gelo para punir quem
-    // cola nele. Uma fase so.
+    // na parede quando erra), pula esmagando com anel de estacas, cospe uma
+    // rajada de gelo de longe que deixa lento e solta uma nova de gelo para
+    // punir quem cola nele. Uma fase so.
     public class Frostwarden : VirelithBoss
     {
         private const int AttackCharge = 1;
@@ -110,8 +110,17 @@ namespace Pelolelo.NPCs.Bosses
 
         private void UpdateChase(Player player)
         {
-            WalkToward(player, 3.5f, 140f, 0.24f);
+            WalkToward(player, 3.8f, 130f, 0.24f);
             JumpIfBlocked(player, 9.5f);
+
+            // Pulos para nao ficar parado e para encurtar distancia.
+            AttackTimer += 1f;
+
+            if (NPC.velocity.Y == 0f && AttackTimer % 68f == 1f)
+            {
+                float dir = player.Center.X >= NPC.Center.X ? 1f : -1f;
+                NPC.velocity = new Vector2(dir * 5.2f, -9.5f);
+            }
 
             ScratchA += 1f;
 
@@ -215,8 +224,12 @@ namespace Pelolelo.NPCs.Bosses
 
             if (AttackTimer == 1f)
             {
-                float dir = player.Center.X >= NPC.Center.X ? 1f : -1f;
-                NPC.velocity = new Vector2(dir * 4.2f, -12.5f);
+                // Salto longo mirando no jogador, para pegar quem fica longe.
+                float dx = player.Center.X - NPC.Center.X;
+                float dir = dx >= 0f ? 1f : -1f;
+                float jumpX = MathHelper.Clamp(Math.Abs(dx) / 55f, 2.5f, 9.5f) * dir;
+                float jumpY = -13.2f - MathHelper.Clamp(Math.Abs(dx) / 400f, 0f, 2.6f);
+                NPC.velocity = new Vector2(jumpX, jumpY);
                 SoundEngine.PlaySound(SoundID.Item1, NPC.Center);
             }
 
@@ -249,62 +262,94 @@ namespace Pelolelo.NPCs.Bosses
         }
 
         // ------------------------------------------------------------------
-        // Poder 3: sopro gelado (congela os movimentos, sem dano direto)
+        // Poder 3: sopro gelado de longe (congela e lanca bolas de gelo)
         // ------------------------------------------------------------------
 
         private void UpdateBreath(Player player)
         {
-            const int windup = 20;
-            const int blow = 26;
+            const int windup = 22;
+            const int blow = 30;
 
             AttackTimer += 1f;
             NPC.velocity.X *= 0.8f;
 
+            Vector2 origin = NPC.Center + new Vector2(0f, -8f);
+            Vector2 aim = (player.Center - origin).SafeNormalize(Vector2.UnitX);
+
             if (AttackTimer == 1f)
             {
                 SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
-                ScratchA = player.Center.X >= NPC.Center.X ? 1f : -1f;
             }
 
             if (AttackTimer <= windup)
             {
-                if (AttackTimer % 4f == 0f)
+                // Aviso: linha de neve apontando para o jogador.
+                for (int i = 0; i < 2; i++)
                 {
-                    SpawnDust(2, true);
+                    float dist = 60f + AttackTimer * 16f + i * 90f;
+
+                    if (dist > 660f)
+                    {
+                        continue;
+                    }
+
+                    SpawnDustAt(origin + aim * dist);
                 }
 
                 return;
             }
 
+            if (AttackTimer == windup + 1f)
+            {
+                // Rajada de bolas de gelo miradas no jogador.
+                if (Main.netMode != NetmodeID.MultiplayerClient)
+                {
+                    for (int i = -1; i <= 1; i++)
+                    {
+                        Vector2 velocity = aim.RotatedBy(i * 0.14f) * 7.2f;
+
+                        Projectile.NewProjectile(
+                            NPC.GetSource_FromAI(),
+                            origin,
+                            velocity,
+                            ModContent.ProjectileType<FrostShard>(),
+                            15,
+                            3f
+                        );
+                    }
+                }
+
+                SoundEngine.PlaySound(SoundID.Item1, NPC.Center);
+            }
+
             if (AttackTimer <= windup + blow)
             {
-                Vector2 origin = NPC.Center + new Vector2(ScratchA * 30f, -10f);
-                Vector2 forward = new Vector2(ScratchA, 0f);
+                Vector2 forward = new Vector2(aim.X, 0f).SafeNormalize(Vector2.UnitX);
 
                 for (int i = 0; i < 3; i++)
                 {
-                    float dist = Main.rand.NextFloat(40f, 360f);
+                    float dist = Main.rand.NextFloat(40f, 640f);
                     float spread = Main.rand.NextFloat(-0.35f, 0.35f) * dist;
-                    Vector2 pos = origin + forward * dist + new Vector2(0f, spread - 20f);
+                    Vector2 pos = origin + aim * dist + new Vector2(0f, spread - 20f);
                     Dust dust = Dust.NewDustDirect(pos, 6, 6, DustID.Snow, 0f, 0f, 110, default, 1.4f);
                     dust.velocity = forward * 5f + new Vector2(0f, -0.4f);
                     dust.noGravity = true;
                 }
 
                 Vector2 diff = player.Center - origin;
-                float forwardDist = diff.X * ScratchA;
-                float sideDist = Math.Abs(diff.Y);
+                float forwardDist = Vector2.Dot(diff, aim);
+                float sideDist = Math.Abs(Vector2.Dot(diff, new Vector2(-aim.Y, aim.X)));
 
-                if (forwardDist > 0f && forwardDist < 380f && sideDist < 40f + forwardDist * 0.45f)
+                if (forwardDist > 0f && forwardDist < 640f && sideDist < 40f + forwardDist * 0.3f)
                 {
                     player.AddBuff(BuffID.Slow, 90);
-                    player.velocity.X += ScratchA * 0.25f;
+                    player.velocity += aim * 0.35f;
                 }
 
                 return;
             }
 
-            if (AttackTimer >= windup + blow + 6f)
+            if (AttackTimer >= windup + blow + 8f)
             {
                 BackToChase();
             }
