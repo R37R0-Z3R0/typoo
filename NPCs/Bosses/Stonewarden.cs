@@ -5,6 +5,7 @@ using Pelolelo.Items.Materials;
 using Pelolelo.Projectiles.Bosses.Wardens;
 using Terraria;
 using Terraria.Audio;
+using Terraria.DataStructures;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -12,25 +13,30 @@ using Terraria.ModLoader;
 namespace Pelolelo.NPCs.Bosses
 {
     // Warden da caverna. Servo e tranca da runa de Saxum.
-    // Identidade: golem de pedra. Derruba estalactites, vira uma pedra que rola
-    // rapido, bate no chao criando ondas de choque que passam por paredes e
-    // faz uma rachadura de pilares de pedra seguindo o jogador.
+    // Identidade: massa geologica. Nao atira pedras: muda a arena e usa o
+    // proprio peso.
+    //   1. Impacto Profundo: golpeia o chao e ondas correm pela superficie.
+    //   2. Deslocamento Geologico: placas se soltam, caem em pontos marcados
+    //      e voltam para o corpo.
+    //   3. Ruptura: o chao levanta pilares de pedra que atrapalham o movimento.
+    //   4. Compressao: recolhe as placas, fica protegido e solta uma explosao.
     // Uma fase so.
     public class Stonewarden : VirelithBoss
     {
-        private const int AttackStalactites = 1;
-        private const int AttackRoll = 2;
-        private const int AttackQuake = 3;
-        private const int AttackFissure = 4;
+        private const int AttackImpact = 1;
+        private const int AttackPlates = 2;
+        private const int AttackRupture = 3;
+        private const int AttackCompression = 4;
 
-        private const int Cooldown = 52;
+        private const int Cooldown = 58;
+        private const float BlastRadius = 285f;
 
         protected override bool HasPhaseTwo => false;
 
         public override string Texture => "Pelolelo/Assets/NPCs/Bosses/Stonewarden";
 
-        protected override Vector3 LightColor => new Vector3(0.2f, 0.2f, 0.2f);
-        protected override int DustType => DustID.Smoke;
+        protected override Vector3 LightColor => new Vector3(0.24f, 0.22f, 0.2f);
+        protected override int DustType => DustID.Stone;
 
         public override void SetStaticDefaults()
         {
@@ -75,20 +81,20 @@ namespace Pelolelo.NPCs.Bosses
         {
             switch ((int)Attack)
             {
-                case AttackStalactites:
-                    UpdateStalactites(player);
+                case AttackImpact:
+                    UpdateImpact(player);
                     break;
 
-                case AttackRoll:
-                    UpdateRoll(player);
+                case AttackPlates:
+                    UpdatePlates(player);
                     break;
 
-                case AttackQuake:
-                    UpdateQuake(player);
+                case AttackRupture:
+                    UpdateRupture(player);
                     break;
 
-                case AttackFissure:
-                    UpdateFissure(player);
+                case AttackCompression:
+                    UpdateCompression(player);
                     break;
 
                 default:
@@ -99,8 +105,17 @@ namespace Pelolelo.NPCs.Bosses
 
         private void UpdateChase(Player player)
         {
-            WalkToward(player, 2.7f, 150f, 0.2f);
-            JumpIfBlocked(player, 9.6f);
+            // Passo pesado: devagar, com pulos curtos de vez em quando.
+            WalkToward(player, 2.1f, 150f, 0.16f);
+            JumpIfBlocked(player, 8.6f);
+
+            AttackTimer += 1f;
+
+            if (NPC.velocity.Y == 0f && AttackTimer % 95f == 1f)
+            {
+                float dir = player.Center.X >= NPC.Center.X ? 1f : -1f;
+                NPC.velocity = new Vector2(dir * 3.4f, -7.0f);
+            }
 
             ScratchA += 1f;
 
@@ -114,82 +129,33 @@ namespace Pelolelo.NPCs.Bosses
         {
             ScratchA = 0f;
             AttackTimer = 0f;
+            NPC.takenDamageMultiplier = 1f;
 
             int next = (int)ScratchB % 4;
             ScratchB += 1f;
 
             Attack = next == 0
-                ? AttackStalactites
+                ? AttackImpact
                 : next == 1
-                    ? AttackRoll
+                    ? AttackPlates
                     : next == 2
-                        ? AttackQuake
-                        : AttackFissure;
+                        ? AttackRupture
+                        : AttackCompression;
         }
 
         // ------------------------------------------------------------------
-        // Poder 1: chuva de estalactites armadilha
+        // Poder 1: Impacto Profundo (golpe no chao + ondas na superficie)
         // ------------------------------------------------------------------
 
-        private void UpdateStalactites(Player player)
+        private void UpdateImpact(Player player)
         {
-            AttackTimer += 1f;
-            NPC.velocity.X *= 0.8f;
-
-            if (AttackTimer == 14f)
-            {
-                SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
-
-                int count = 7;
-
-                for (int i = 0; i < count; i++)
-                {
-                    float offset = (i - count / 2f) * 58f + Main.rand.NextFloat(-12f, 12f);
-                    float worldX = player.Center.X + offset;
-                    float worldY = player.Center.Y - 190f - Main.rand.Next(0, 70);
-                    SpawnStalactite(worldX, worldY, i * 6f);
-                }
-            }
-
-            if (AttackTimer >= 56f)
-            {
-                BackToChase();
-            }
-        }
-
-        private void SpawnStalactite(float worldX, float worldY, float delay)
-        {
-            if (Main.netMode == NetmodeID.MultiplayerClient)
-            {
-                return;
-            }
-
-            Projectile.NewProjectile(
-                NPC.GetSource_FromAI(),
-                new Vector2(worldX, worldY),
-                Vector2.Zero,
-                ModContent.ProjectileType<Stalactite>(),
-                22,
-                2f,
-                ai0: delay
-            );
-        }
-
-        // ------------------------------------------------------------------
-        // Poder 2: pedra que rola
-        // ------------------------------------------------------------------
-
-        private void UpdateRoll(Player player)
-        {
-            const int windup = 22;
-            const int roll = 60;
+            const int windup = 30;
 
             AttackTimer += 1f;
+            NPC.velocity.X *= 0.6f;
 
             if (AttackTimer <= windup)
             {
-                NPC.velocity.X *= 0.7f;
-
                 if (AttackTimer == 1f)
                 {
                     SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
@@ -197,7 +163,7 @@ namespace Pelolelo.NPCs.Bosses
 
                 if (AttackTimer % 5f == 0f)
                 {
-                    SpawnDust(3);
+                    SpawnDust(3, true);
                 }
 
                 return;
@@ -205,50 +171,18 @@ namespace Pelolelo.NPCs.Bosses
 
             if (AttackTimer == windup + 1f)
             {
-                ScratchA = player.Center.X >= NPC.Center.X ? 1f : -1f;
-            }
-
-            NPC.velocity.X = ScratchA * 13.5f;
-
-            if (AttackTimer % 4f == 0f)
-            {
-                SpawnDust(2, true);
-            }
-
-            if (NPC.collideX || AttackTimer >= windup + roll)
-            {
-                NPC.velocity.X *= 0.2f;
-                SpawnDust(8, true);
-                BackToChase();
-            }
-        }
-
-        // ------------------------------------------------------------------
-        // Poder 3: salto + ondas de choque que passam por paredes
-        // ------------------------------------------------------------------
-
-        private void UpdateQuake(Player player)
-        {
-            AttackTimer += 1f;
-
-            if (AttackTimer == 1f)
-            {
-                float dir = player.Center.X >= NPC.Center.X ? 1f : -1f;
-                NPC.velocity = new Vector2(dir * 2.2f, -12f);
+                // Braco desce: treme o chao e saem duas ondas.
                 SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
+                SpawnDust(22, true);
+
+                if (Main.netMode != NetmodeID.MultiplayerClient)
+                {
+                    SpawnShockwave(1f);
+                    SpawnShockwave(-1f);
+                }
             }
 
-            if (AttackTimer > 12f && NPC.velocity.Y == 0f)
-            {
-                SpawnDust(18, true);
-                SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
-                SpawnShockwave(1f);
-                SpawnShockwave(-1f);
-                BackToChase();
-                return;
-            }
-
-            if (AttackTimer > 160f)
+            if (AttackTimer >= windup + 30f)
             {
                 BackToChase();
             }
@@ -256,61 +190,73 @@ namespace Pelolelo.NPCs.Bosses
 
         private void SpawnShockwave(float dir)
         {
-            if (Main.netMode == NetmodeID.MultiplayerClient)
-            {
-                return;
-            }
-
             Projectile.NewProjectile(
                 NPC.GetSource_FromAI(),
-                new Vector2(NPC.Center.X + dir * 30f, NPC.Bottom.Y - 30f),
+                new Vector2(NPC.Center.X + dir * 34f, NPC.Bottom.Y - 26f),
                 new Vector2(dir * 8f, 0f),
                 ModContent.ProjectileType<GroundShockwave>(),
-                22,
+                24,
                 6f
             );
         }
 
         // ------------------------------------------------------------------
-        // Poder 4: rachadura de pilares de pedra seguindo o jogador
+        // Poder 2: Deslocamento Geologico (placas caem em pontos marcados)
         // ------------------------------------------------------------------
 
-        private void UpdateFissure(Player player)
+        private void UpdatePlates(Player player)
         {
+            const int windup = 24;
+
             AttackTimer += 1f;
-            NPC.velocity.X *= 0.8f;
+            NPC.velocity.X *= 0.75f;
 
             if (AttackTimer == 1f)
             {
                 SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
             }
 
-            if (AttackTimer == 14f)
+            if (AttackTimer <= windup)
             {
-                SpawnFissure(player);
+                // Placas se soltando do corpo.
+                for (int i = 0; i < 2; i++)
+                {
+                    float angle = ScratchA * 0.4f + i * MathHelper.Pi + Main.rand.NextFloat(-0.4f, 0.4f);
+                    Vector2 pos = NPC.Center + new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle) * 0.7f) * 58f;
+                    SpawnDustAt(pos);
+                }
+
+                ScratchA += 1f;
+                return;
             }
 
-            if (AttackTimer >= 52f)
+            if (AttackTimer == windup + 1f)
+            {
+                ScratchA = 0f;
+                SpawnPlateField(player);
+            }
+
+            if (AttackTimer >= 126f)
             {
                 BackToChase();
             }
         }
 
-        private void SpawnFissure(Player player)
+        private void SpawnPlateField(Player player)
         {
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
                 return;
             }
 
-            float dir = player.Center.X >= NPC.Center.X ? 1f : -1f;
+            int playerTileX = (int)(player.Center.X / 16f);
             int playerTileY = (int)(player.Bottom.Y / 16f);
-            int startTileX = (int)(NPC.Center.X / 16f) + (int)dir * 2;
-            int count = 8;
+            int[] offsets = { -20, -10, 0, 10, 20 };
+            int type = ModContent.ProjectileType<GeologyPlate>();
 
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < offsets.Length; i++)
             {
-                int tileX = startTileX + (int)dir * i * 4;
+                int tileX = playerTileX + offsets[i] + Main.rand.Next(-1, 2);
 
                 if (tileX < 20 || tileX > Main.maxTilesX - 21)
                 {
@@ -324,17 +270,160 @@ namespace Pelolelo.NPCs.Bosses
                     continue;
                 }
 
-                Vector2 position = new Vector2(tileX * 16f + 8f, tileY * 16f - 26f);
+                Vector2 landing = new Vector2(tileX * 16f + 8f - 17f, tileY * 16f - 34f);
 
                 Projectile.NewProjectile(
                     NPC.GetSource_FromAI(),
-                    position,
+                    landing,
                     Vector2.Zero,
-                    ModContent.ProjectileType<RockPillar>(),
-                    22,
-                    2f,
-                    ai0: i * 5f
+                    type,
+                    20,
+                    3f,
+                    ai0: 24f + i * 6f,
+                    ai1: NPC.whoAmI
                 );
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // Poder 3: Ruptura (o chao levanta pilares temporarios)
+        // ------------------------------------------------------------------
+
+        private void UpdateRupture(Player player)
+        {
+            const int windup = 22;
+
+            AttackTimer += 1f;
+            NPC.velocity.X *= 0.7f;
+
+            if (AttackTimer == 1f)
+            {
+                SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
+            }
+
+            if (AttackTimer == windup + 1f)
+            {
+                SpawnRupture(player);
+                SpawnDust(16, true);
+            }
+
+            if (AttackTimer >= windup + 42f)
+            {
+                BackToChase();
+            }
+        }
+
+        private void SpawnRupture(Player player)
+        {
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+            {
+                return;
+            }
+
+            int playerTileX = (int)(player.Center.X / 16f);
+            int playerTileY = (int)(player.Bottom.Y / 16f);
+            int[] offsets = { -4, 0, 4 };
+            int type = ModContent.ProjectileType<RisingRock>();
+
+            for (int i = 0; i < offsets.Length; i++)
+            {
+                int tileX = playerTileX + offsets[i];
+
+                if (tileX < 20 || tileX > Main.maxTilesX - 21)
+                {
+                    continue;
+                }
+
+                int tileY = FindFloorTileY(tileX, playerTileY);
+
+                if (tileY < 0)
+                {
+                    continue;
+                }
+
+                Vector2 rest = new Vector2(tileX * 16f + 8f - 23f, tileY * 16f - 104f);
+
+                Projectile.NewProjectile(
+                    NPC.GetSource_FromAI(),
+                    rest,
+                    Vector2.Zero,
+                    type,
+                    20,
+                    5f,
+                    ai0: i * 4f
+                );
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // Poder 4: Compressao (protegido, depois explosao mineral)
+        // ------------------------------------------------------------------
+
+        private void UpdateCompression(Player player)
+        {
+            const int charge = 46;
+
+            AttackTimer += 1f;
+            NPC.velocity.X *= 0.65f;
+
+            if (AttackTimer <= charge)
+            {
+                // Recolhe as placas: protegido contra dano.
+                NPC.takenDamageMultiplier = 0.25f;
+
+                if (AttackTimer == 1f)
+                {
+                    SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
+                }
+
+                // Poeira sugada para dentro do corpo.
+                for (int i = 0; i < 2; i++)
+                {
+                    float angle = Main.rand.NextFloat(MathHelper.TwoPi);
+                    Vector2 spawn = NPC.Center + new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle)) * Main.rand.NextFloat(120f, 190f);
+                    Vector2 dir = (NPC.Center - spawn).SafeNormalize(Vector2.UnitX);
+                    Dust dust = Dust.NewDustDirect(spawn, 4, 4, DustID.Stone, 0f, 0f, 120, default, 1.3f);
+                    dust.velocity = dir * Main.rand.NextFloat(4f, 7f);
+                    dust.noGravity = true;
+                }
+
+                return;
+            }
+
+            if (AttackTimer == charge + 1f)
+            {
+                // Explosao de energia mineral ao redor.
+                NPC.takenDamageMultiplier = 1f;
+                SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
+
+                for (int i = 0; i < 34; i++)
+                {
+                    float angle = MathHelper.TwoPi * i / 34f;
+                    Vector2 dir = new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle));
+                    Dust dust = Dust.NewDustDirect(NPC.Center + dir * 30f, 6, 6, DustID.Stone, dir.X * 7f, dir.Y * 7f, 90, default, 1.7f);
+                    dust.noGravity = true;
+                }
+
+                if (Main.netMode != NetmodeID.MultiplayerClient)
+                {
+                    SpawnShockwave(1f);
+                    SpawnShockwave(-1f);
+
+                    Vector2 diff = player.Center - NPC.Center;
+
+                    if (diff.Length() < BlastRadius)
+                    {
+                        Vector2 dir = diff.SafeNormalize(Vector2.UnitX);
+                        int hitDir = dir.X >= 0f ? 1 : -1;
+                        player.Hurt(PlayerDeathReason.ByNPC(NPC.whoAmI), 28, hitDir);
+                        player.velocity = dir * 11.5f + new Vector2(0f, -5f);
+                    }
+                }
+            }
+
+            if (AttackTimer >= charge + 34f)
+            {
+                BackToChase();
             }
         }
 
@@ -355,6 +444,13 @@ namespace Pelolelo.NPCs.Bosses
             }
 
             return -1;
+        }
+
+        private void SpawnDustAt(Vector2 pos)
+        {
+            Dust dust = Dust.NewDustDirect(pos, 4, 4, DustID.Stone, 0f, 0f, 110, default, 1.3f);
+            dust.velocity *= 0.3f;
+            dust.noGravity = true;
         }
 
         private void BackToChase()

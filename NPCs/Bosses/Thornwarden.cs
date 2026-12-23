@@ -13,20 +13,23 @@ using Terraria.ModLoader;
 namespace Pelolelo.NPCs.Bosses
 {
     // Warden da selva. Servo e tranca da runa de Thyra.
-    // Identidade: louva-a-deus de planta. Solta espinhos em linha, joga
-    // nuvens de esporos que atravessam paredes, corta em duas investidas
-    // rapidas e usa um cipo chicote que puxa o jogador.
-    // Se o jogador esta lento por esporo, o Thornwarden toma +25% de dano.
+    // Identidade: inseto vegetal construido. Combatente corpo a corpo: nao
+    // controla a arena com espinhos, ele proprio e a arma.
+    //   1. Corte Duplo: dois golpes rapidos em sequencia, em alturas diferentes.
+    //   2. Salto Predatorio: salta para perto do jogador; o pouso e marcado antes.
+    //   3. Laminas Dispersas: leque de folhas em trajetorias fixas, com vaos seguros.
+    //   4. Postura de Caca: abaixa, encadeia golpes e termina aberto para contra-ataque.
     // Uma fase so.
     public class Thornwarden : VirelithBoss
     {
-        private const int AttackSpikes = 1;
-        private const int AttackSpores = 2;
-        private const int AttackDash = 3;
-        private const int AttackLash = 4;
-        private const int AttackDashSecond = 5;
+        private const int AttackDoubleSlash = 1;
+        private const int AttackPredLeap = 2;
+        private const int AttackLeafFan = 3;
+        private const int AttackHuntStance = 4;
 
-        private const int Cooldown = 90;
+        private const int Cooldown = 46;
+
+        private bool counterOpen;
 
         protected override bool HasPhaseTwo => false;
 
@@ -34,6 +37,11 @@ namespace Pelolelo.NPCs.Bosses
 
         protected override Vector3 LightColor => new Vector3(0.1f, 0.3f, 0.05f);
         protected override int DustType => DustID.Grass;
+
+        protected override bool CanHitPlayerNow()
+        {
+            return !counterOpen;
+        }
 
         public override void SetStaticDefaults()
         {
@@ -74,43 +82,24 @@ namespace Pelolelo.NPCs.Bosses
             npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<RootFiber>(), 1, 4, 8));
         }
 
-        public override void ModifyHitByItem(Player player, Item item, ref NPC.HitModifiers modifiers)
-        {
-            if (player.HasBuff(BuffID.Slow))
-            {
-                modifiers.FinalDamage *= 1.25f;
-            }
-        }
-
-        public override void ModifyHitByProjectile(Projectile projectile, ref NPC.HitModifiers modifiers)
-        {
-            Player player = Main.player[projectile.owner];
-
-            if (player.active && player.HasBuff(BuffID.Slow))
-            {
-                modifiers.FinalDamage *= 1.25f;
-            }
-        }
-
         protected override void UpdateFight(Player player)
         {
             switch ((int)Attack)
             {
-                case AttackSpikes:
-                    UpdateSpikes(player);
+                case AttackDoubleSlash:
+                    UpdateDoubleSlash(player);
                     break;
 
-                case AttackSpores:
-                    UpdateSpores(player);
+                case AttackPredLeap:
+                    UpdatePredLeap(player);
                     break;
 
-                case AttackDash:
-                case AttackDashSecond:
-                    UpdateDash(player);
+                case AttackLeafFan:
+                    UpdateLeafFan(player);
                     break;
 
-                case AttackLash:
-                    UpdateLash(player);
+                case AttackHuntStance:
+                    UpdateHuntStance(player);
                     break;
 
                 default:
@@ -121,16 +110,16 @@ namespace Pelolelo.NPCs.Bosses
 
         private void UpdateChase(Player player)
         {
-            WalkToward(player, 2.5f, 140f, 0.18f);
-            JumpIfBlocked(player, 8.6f);
+            // Pressao constante: anda rapido e pula atras do jogador.
+            WalkToward(player, 3.6f, 120f, 0.3f);
+            JumpIfBlocked(player, 8.8f);
 
-            // Pulo de mante-religiosa para pressionar o jogador.
             AttackTimer += 1f;
 
-            if (NPC.velocity.Y == 0f && AttackTimer % 110f == 1f)
+            if (NPC.velocity.Y == 0f && AttackTimer % 80f == 1f)
             {
                 float dir = player.Center.X >= NPC.Center.X ? 1f : -1f;
-                NPC.velocity = new Vector2(dir * 4.8f, -7.8f);
+                NPC.velocity = new Vector2(dir * 5.2f, -7.4f);
             }
 
             ScratchA += 1f;
@@ -145,88 +134,434 @@ namespace Pelolelo.NPCs.Bosses
         {
             ScratchA = 0f;
             AttackTimer = 0f;
+            counterOpen = false;
+            NPC.takenDamageMultiplier = 1f;
 
             int next = (int)ScratchB % 4;
             ScratchB += 1f;
 
             Attack = next == 0
-                ? AttackSpikes
+                ? AttackDoubleSlash
                 : next == 1
-                    ? AttackSpores
+                    ? AttackPredLeap
                     : next == 2
-                        ? AttackDash
-                        : AttackLash;
+                        ? AttackLeafFan
+                        : AttackHuntStance;
         }
 
         // ------------------------------------------------------------------
-        // Poder 1: espinhos em linha no chao
+        // Poder 1: Corte Duplo (dois golpes rapidos em alturas diferentes)
         // ------------------------------------------------------------------
 
-        private void UpdateSpikes(Player player)
+        private void UpdateDoubleSlash(Player player)
         {
+            const int windup = 18;
+            const int lungeTicks = 10;
+            const int pauseEnd = windup + lungeTicks + 8;
+            const int end = pauseEnd + lungeTicks + 8;
+
             AttackTimer += 1f;
-            NPC.velocity.X *= 0.8f;
 
-            if (AttackTimer == 1f)
+            if (AttackTimer <= windup)
             {
-                // Aviso antes dos espinhos sairem.
-                SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
-                SpawnDust(4, true);
+                // Cruza os bracos.
+                NPC.velocity.X *= 0.6f;
+
+                if (AttackTimer == 1f)
+                {
+                    SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
+                }
+
+                if (AttackTimer % 4f == 0f)
+                {
+                    SpawnDust(2, true);
+                }
+
+                return;
             }
 
-            if (AttackTimer == 14f)
+            if (AttackTimer == windup + 1f)
             {
-                SpawnSpikeLine(player);
+                ScratchA = player.Center.X >= NPC.Center.X ? 1f : -1f;
+                SoundEngine.PlaySound(SoundID.Item1, NPC.Center);
             }
 
-            if (AttackTimer >= 48f)
+            if (AttackTimer <= windup + lungeTicks)
+            {
+                // Primeiro golpe, na altura normal.
+                NPC.velocity.X = ScratchA * 11.5f;
+
+                if (AttackTimer % 2f == 0f)
+                {
+                    SpawnDust(2, true);
+                }
+
+                if (NPC.collideX)
+                {
+                    AttackTimer = pauseEnd - 7f;
+                }
+
+                return;
+            }
+
+            if (AttackTimer <= pauseEnd)
+            {
+                NPC.velocity.X *= 0.65f;
+                return;
+            }
+
+            if (AttackTimer == pauseEnd + 1f)
+            {
+                ScratchA = player.Center.X >= NPC.Center.X ? 1f : -1f;
+                SoundEngine.PlaySound(SoundID.Item1, NPC.Center);
+            }
+
+            if (AttackTimer <= pauseEnd + lungeTicks)
+            {
+                // Segundo golpe, mais alto.
+                NPC.velocity.X = ScratchA * 13f;
+                NPC.velocity.Y = -3.0f;
+
+                if (AttackTimer % 2f == 0f)
+                {
+                    SpawnDust(2, true);
+                }
+
+                if (NPC.collideX)
+                {
+                    AttackTimer = end - 6f;
+                }
+
+                return;
+            }
+
+            NPC.velocity.X *= 0.7f;
+
+            if (AttackTimer >= end)
             {
                 BackToChase();
             }
         }
 
-        private void SpawnSpikeLine(Player player)
+        // ------------------------------------------------------------------
+        // Poder 2: Salto Predatorio (pouso marcado no chao)
+        // ------------------------------------------------------------------
+
+        private void UpdatePredLeap(Player player)
+        {
+            const int windup = 22;
+
+            AttackTimer += 1f;
+
+            if (AttackTimer <= windup)
+            {
+                NPC.velocity.X *= 0.65f;
+
+                if (AttackTimer == 1f)
+                {
+                    SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
+                }
+
+                if (AttackTimer % 4f == 0f)
+                {
+                    SpawnDust(3, true);
+                }
+
+                return;
+            }
+
+            if (AttackTimer == windup + 1f)
+            {
+                // Mira um pouco a frente do jogador e marca o ponto de pouso.
+                float targetX = MathHelper.Clamp(
+                    player.Center.X + player.velocity.X * 16f,
+                    NPC.Center.X - 620f,
+                    NPC.Center.X + 620f);
+                int tileX = (int)(targetX / 16f);
+                int tileY = FindFloorTileY(tileX, (int)(player.Bottom.Y / 16f));
+                float groundY = tileY >= 0 ? tileY * 16f : player.Bottom.Y;
+
+                if (Main.netMode != NetmodeID.MultiplayerClient)
+                {
+                    Projectile.NewProjectile(
+                        NPC.GetSource_FromAI(),
+                        new Vector2(targetX, groundY - 10f),
+                        Vector2.Zero,
+                        ModContent.ProjectileType<GroundMark>(),
+                        0,
+                        0f
+                    );
+                }
+
+                float flightTime = 42f;
+                float dx = targetX - NPC.Center.X;
+                float dy = groundY - NPC.Bottom.Y;
+                float gravity = 0.4f;
+                float vx = MathHelper.Clamp(dx / flightTime, -15f, 15f);
+                float vy = (dy - 0.5f * gravity * flightTime * flightTime) / flightTime;
+
+                NPC.velocity = new Vector2(vx, vy);
+                SoundEngine.PlaySound(SoundID.Item1, NPC.Center);
+                return;
+            }
+
+            // Espera cair.
+            if (ScratchA < 1f)
+            {
+                if (AttackTimer > windup + 10f && NPC.velocity.Y == 0f)
+                {
+                    ScratchA = 1f;
+                    SpawnDust(18, true);
+                    SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
+
+                    if (Main.netMode != NetmodeID.MultiplayerClient
+                        && Vector2.Distance(player.Center, NPC.Center) < 112f)
+                    {
+                        int hitDir = player.Center.X >= NPC.Center.X ? 1 : -1;
+                        player.Hurt(PlayerDeathReason.ByNPC(NPC.whoAmI), 24, hitDir);
+                        player.velocity.Y -= 5.5f;
+                        player.velocity.X += hitDir * 4f;
+                    }
+                }
+
+                if (AttackTimer > 210f)
+                {
+                    BackToChase();
+                }
+
+                return;
+            }
+
+            // Pousou: pequena recuperacao.
+            ScratchA += 1f;
+            NPC.velocity.X *= 0.7f;
+
+            if (ScratchA > 26f)
+            {
+                BackToChase();
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // Poder 3: Laminas Dispersas (leque de folhas)
+        // ------------------------------------------------------------------
+
+        private void UpdateLeafFan(Player player)
+        {
+            const int windup = 20;
+
+            AttackTimer += 1f;
+            NPC.velocity.X *= 0.7f;
+
+            if (AttackTimer == 1f)
+            {
+                SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
+            }
+
+            if (AttackTimer <= windup)
+            {
+                // Gira os bracos: folhas girando em volta.
+                for (int i = 0; i < 2; i++)
+                {
+                    float angle = AttackTimer * 0.4f + i * MathHelper.Pi;
+                    SpawnDustAt(NPC.Center + new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle)) * 62f);
+                }
+
+                return;
+            }
+
+            if (AttackTimer == windup + 1f)
+            {
+                SpawnLeafFan(player);
+            }
+
+            if (AttackTimer >= windup + 34f)
+            {
+                BackToChase();
+            }
+        }
+
+        private void SpawnLeafFan(Player player)
         {
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
                 return;
             }
 
-            int count = 7;
-            int playerTileX = (int)(player.Center.X / 16f);
-            int playerTileY = (int)(player.Bottom.Y / 16f);
+            Vector2 origin = NPC.Center + new Vector2(0f, -20f);
+            Vector2 aim = (player.Center - origin).SafeNormalize(Vector2.UnitX);
+            int type = ModContent.ProjectileType<LeafBlade>();
 
-            for (int i = 0; i < count; i++)
+            // 9 folhas em leque: as velocidades alternadas deixam vaos seguros.
+            for (int i = -4; i <= 4; i++)
             {
-                int tileX = playerTileX + (i - count / 2) * 2;
-
-                if (tileX < 20 || tileX > Main.maxTilesX - 21)
-                {
-                    continue;
-                }
-
-                int tileY = FindFloorTileY(tileX, playerTileY);
-
-                if (tileY < 0)
-                {
-                    continue;
-                }
-
-                Vector2 position = new Vector2(tileX * 16f + 8f - 9f, tileY * 16f - 44f);
+                float angle = i * 0.21f;
+                float speed = i % 2 == 0 ? 8.8f : 7.0f;
+                Vector2 velocity = aim.RotatedBy(angle) * speed;
 
                 Projectile.NewProjectile(
                     NPC.GetSource_FromAI(),
-                    position,
-                    Vector2.Zero,
-                    ModContent.ProjectileType<ThornSpike>(),
-                    18,
-                    1f
+                    origin,
+                    velocity,
+                    type,
+                    16,
+                    2f
                 );
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // Poder 4: Postura de Caca (encadeia golpes e abre para contra-ataque)
+        // ------------------------------------------------------------------
+
+        private void UpdateHuntStance(Player player)
+        {
+            const int crouchEnd = 30;
+            const int lunge1End = 44;
+            const int pause1End = 54;
+            const int lunge2End = 70;
+            const int pause2End = 80;
+            const int heavyEnd = 94;
+            const int openEnd = 152;
+
+            AttackTimer += 1f;
+
+            if (AttackTimer <= crouchEnd)
+            {
+                // Abaixa o corpo e fica imovel.
+                NPC.velocity.X *= 0.6f;
+
+                if (AttackTimer == 1f)
+                {
+                    SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
+                }
+
+                if (AttackTimer % 5f == 0f)
+                {
+                    SpawnDust(2, true);
+                }
+
+                return;
+            }
+
+            if (AttackTimer == crouchEnd + 1f)
+            {
+                ScratchA = player.Center.X >= NPC.Center.X ? 1f : -1f;
+                SoundEngine.PlaySound(SoundID.Item1, NPC.Center);
+            }
+
+            if (AttackTimer <= lunge1End)
+            {
+                NPC.velocity.X = ScratchA * 13.5f;
+
+                if (AttackTimer % 2f == 0f)
+                {
+                    SpawnDust(2, true);
+                }
+
+                if (NPC.collideX)
+                {
+                    AttackTimer = pause1End - 6f;
+                }
+
+                return;
+            }
+
+            if (AttackTimer <= pause1End)
+            {
+                NPC.velocity.X *= 0.6f;
+                return;
+            }
+
+            if (AttackTimer == pause1End + 1f)
+            {
+                ScratchA = player.Center.X >= NPC.Center.X ? 1f : -1f;
+                SoundEngine.PlaySound(SoundID.Item1, NPC.Center);
+            }
+
+            if (AttackTimer <= lunge2End)
+            {
+                NPC.velocity.X = ScratchA * 14.5f;
+                NPC.velocity.Y = -1.5f;
+
+                if (AttackTimer % 2f == 0f)
+                {
+                    SpawnDust(2, true);
+                }
+
+                if (NPC.collideX)
+                {
+                    AttackTimer = pause2End - 6f;
+                }
+
+                return;
+            }
+
+            if (AttackTimer <= pause2End)
+            {
+                NPC.velocity.X *= 0.6f;
+                return;
+            }
+
+            if (AttackTimer == pause2End + 1f)
+            {
+                ScratchA = player.Center.X >= NPC.Center.X ? 1f : -1f;
+                SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
+                SpawnDust(12, true);
+
+                if (Main.netMode != NetmodeID.MultiplayerClient
+                    && Vector2.Distance(player.Center, NPC.Center) < 150f)
+                {
+                    int hitDir = player.Center.X >= NPC.Center.X ? 1 : -1;
+                    player.Hurt(PlayerDeathReason.ByNPC(NPC.whoAmI), 26, hitDir);
+                    player.velocity = new Vector2(hitDir * 7f, -4.5f);
+                }
+            }
+
+            if (AttackTimer <= heavyEnd)
+            {
+                NPC.velocity.X = ScratchA * 15f;
+
+                if (AttackTimer % 2f == 0f)
+                {
+                    SpawnDust(2, true);
+                }
+
+                if (NPC.collideX)
+                {
+                    AttackTimer = heavyEnd;
+                }
+
+                return;
+            }
+
+            // Abertura: sem dano de contato e tomando mais dano.
+            if (AttackTimer == heavyEnd + 1f)
+            {
+                counterOpen = true;
+                NPC.takenDamageMultiplier = 1.5f;
+            }
+
+            NPC.velocity.X *= 0.7f;
+
+            if (AttackTimer % 6f == 0f)
+            {
+                SpawnDust(2, true);
+            }
+
+            if (AttackTimer >= openEnd)
+            {
+                BackToChase();
             }
         }
 
         private int FindFloorTileY(int tileX, int nearTileY)
         {
+            if (tileX < 20 || tileX > Main.maxTilesX - 21)
+            {
+                return -1;
+            }
+
             int startY = Math.Max(20, nearTileY - 12);
             int endY = Math.Min(Main.maxTilesY - 30, nearTileY + 14);
 
@@ -244,171 +579,11 @@ namespace Pelolelo.NPCs.Bosses
             return -1;
         }
 
-        // ------------------------------------------------------------------
-        // Poder 2: nuvens de esporos (atravessam paredes)
-        // ------------------------------------------------------------------
-
-        private void UpdateSpores(Player player)
+        private void SpawnDustAt(Vector2 pos)
         {
-            AttackTimer += 1f;
-            NPC.velocity.X *= 0.8f;
-
-            if (AttackTimer == 10f)
-            {
-                SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
-            }
-
-            if (AttackTimer == 16f || AttackTimer == 26f || AttackTimer == 36f)
-            {
-                int index = (int)((AttackTimer - 16f) / 10f);
-                SpawnSpore(player, (index - 1) * 90f);
-            }
-
-            if (AttackTimer >= 56f)
-            {
-                BackToChase();
-            }
-        }
-
-        private void SpawnSpore(Player player, float offsetX)
-        {
-            if (Main.netMode == NetmodeID.MultiplayerClient)
-            {
-                return;
-            }
-
-            Vector2 position = new Vector2(
-                player.Center.X + offsetX,
-                player.Bottom.Y - 30f
-            );
-
-            Projectile.NewProjectile(
-                NPC.GetSource_FromAI(),
-                position,
-                Vector2.Zero,
-                ModContent.ProjectileType<SporeCloud>(),
-                12,
-                0f
-            );
-        }
-
-        // ------------------------------------------------------------------
-        // Poder 3: duas investidas rapidas de foice
-        // ------------------------------------------------------------------
-
-        private void UpdateDash(Player player)
-        {
-            const int firstWindup = 30;
-            const int secondWindup = 20;
-            const int dashTicks = 13;
-
-            float windup = (int)Attack == AttackDash ? firstWindup : secondWindup;
-            AttackTimer += 1f;
-
-            if (AttackTimer <= windup)
-            {
-                NPC.velocity.X *= 0.6f;
-
-                if (AttackTimer == 1f)
-                {
-                    SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
-                }
-
-                if (AttackTimer % 4f == 0f)
-                {
-                    SpawnDust(3, true);
-                }
-
-                return;
-            }
-
-            if (AttackTimer == windup + 1f)
-            {
-                ScratchA = player.Center.X >= NPC.Center.X ? 1f : -1f;
-                SoundEngine.PlaySound(SoundID.Item1, NPC.Center);
-            }
-
-            NPC.velocity.X = ScratchA * 12f;
-
-            if (AttackTimer % 2f == 0f)
-            {
-                SpawnDust(2, true);
-            }
-
-            if (NPC.collideX || AttackTimer >= windup + dashTicks)
-            {
-                NPC.velocity.X *= 0.2f;
-
-                if ((int)Attack == AttackDash)
-                {
-                    Attack = AttackDashSecond;
-                    AttackTimer = 0f;
-                    SpawnDust(6, true);
-                    return;
-                }
-
-                BackToChase();
-            }
-        }
-
-        // ------------------------------------------------------------------
-        // Poder 4: cipo chicote puxa o jogador para perto
-        // ------------------------------------------------------------------
-
-        private void UpdateLash(Player player)
-        {
-            const int windup = 36;
-
-            AttackTimer += 1f;
-            NPC.velocity.X *= 0.8f;
-
-            if (AttackTimer <= windup)
-            {
-                if (AttackTimer == 1f)
-                {
-                    SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
-                }
-
-                Vector2 start = NPC.Center + new Vector2(0f, -NPC.height * 0.25f);
-                Vector2 end = player.Center;
-
-                for (int i = 0; i < 4; i++)
-                {
-                    float t = (AttackTimer * 0.06f + i * 0.25f) % 1f;
-                    Vector2 pos = Vector2.Lerp(start, end, t);
-                    Dust dust = Dust.NewDustDirect(pos, 4, 4, DustID.Grass, 0f, 0f, 120, default, 1.4f);
-                    dust.velocity *= 0.2f;
-                    dust.noGravity = true;
-                }
-
-                return;
-            }
-
-            if (AttackTimer == windup + 1f)
-            {
-                Vector2 toPlayer = player.Center - NPC.Center;
-
-                if (toPlayer.Length() < 820f)
-                {
-                    Vector2 pull = -toPlayer.SafeNormalize(Vector2.UnitX);
-
-                    if (Main.netMode != NetmodeID.MultiplayerClient)
-                    {
-                        int hitDir = pull.X >= 0f ? 1 : -1;
-                        player.Hurt(PlayerDeathReason.ByNPC(NPC.whoAmI), 15, hitDir);
-                    }
-
-                    player.velocity = pull * 11.5f + new Vector2(0f, -3.5f);
-                    SoundEngine.PlaySound(SoundID.Item1, player.Center);
-                }
-
-                SpawnDust(8, true);
-            }
-
-            if (AttackTimer >= windup + 20f)
-            {
-                BackToChase();
-            }
+            Dust dust = Dust.NewDustDirect(pos, 4, 4, DustID.Grass, 0f, 0f, 110, default, 1.3f);
+            dust.velocity *= 0.3f;
+            dust.noGravity = true;
         }
 
         private void BackToChase()
@@ -416,6 +591,7 @@ namespace Pelolelo.NPCs.Bosses
             Attack = 0f;
             AttackTimer = 0f;
             ScratchA = 0f;
+            counterOpen = false;
             NPC.dontTakeDamage = false;
             NPC.noGravity = false;
             NPC.noTileCollide = false;
