@@ -5,6 +5,7 @@ using Pelolelo.Items.Materials;
 using Pelolelo.Projectiles.Bosses.Wardens;
 using Terraria;
 using Terraria.Audio;
+using Terraria.DataStructures;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -12,26 +13,32 @@ using Terraria.ModLoader;
 namespace Pelolelo.NPCs.Bosses
 {
     // Warden do gelo. Servo e tranca da runa de Nix.
-    // Identidade: cervo de gelo. Investe com chifres de estaca (e fica preso
-    // na parede quando erra), pula esmagando com anel de estacas, cospe uma
-    // rajada de gelo de longe que deixa lento e solta uma nova de gelo para
-    // punir quem cola nele. Uma fase so.
+    // Identidade: cervo congelado, um animal de impacto. Nao cria armadilhas
+    // nem estruturas: o perigo e o peso e as investidas.
+    //   1. Investida dos Chifres: aviso longo; se erra a parede, fica tonto.
+    //   2. Pisoteio Congelante: patas dianteiras no chao, onda de gelo na superficie.
+    //   3. Sopro Invernal: cone frontal de ar gelado, com preparo visivel.
+    //   4. Ruptura dos Chifres: fragmentos em volta; depois a cabeca fica baixa.
+    // Uma fase so.
     public class Frostwarden : VirelithBoss
     {
         private const int AttackCharge = 1;
-        private const int AttackLeap = 2;
+        private const int AttackStomp = 2;
         private const int AttackStunned = 3;
         private const int AttackBreath = 4;
-        private const int AttackNova = 5;
+        private const int AttackHornBurst = 5;
+        private const int AttackSkid = 6;
 
-        private const int Cooldown = 50;
+        private const int Cooldown = 52;
+
+        private Vector2 breathAim;
 
         protected override bool HasPhaseTwo => false;
 
         public override string Texture => "Pelolelo/Assets/NPCs/Bosses/Frostwarden";
 
         protected override Vector3 LightColor => new Vector3(0.2f, 0.3f, 0.45f);
-        protected override int DustType => DustID.Smoke;
+        protected override int DustType => DustID.Snow;
 
         public override void SetStaticDefaults()
         {
@@ -86,20 +93,24 @@ namespace Pelolelo.NPCs.Bosses
                     UpdateCharge(player);
                     break;
 
-                case AttackLeap:
-                    UpdateLeap(player);
+                case AttackStomp:
+                    UpdateStomp(player);
                     break;
 
                 case AttackStunned:
                     UpdateStunned(player);
                     break;
 
+                case AttackSkid:
+                    UpdateSkid(player);
+                    break;
+
                 case AttackBreath:
                     UpdateBreath(player);
                     break;
 
-                case AttackNova:
-                    UpdateNova(player);
+                case AttackHornBurst:
+                    UpdateHornBurst(player);
                     break;
 
                 default:
@@ -110,16 +121,16 @@ namespace Pelolelo.NPCs.Bosses
 
         private void UpdateChase(Player player)
         {
-            WalkToward(player, 3.8f, 130f, 0.24f);
-            JumpIfBlocked(player, 9.5f);
+            // Passo pesado de cervo: anda firme e da pequenos pulos.
+            WalkToward(player, 3.0f, 130f, 0.2f);
+            JumpIfBlocked(player, 9.0f);
 
-            // Pulos para nao ficar parado e para encurtar distancia.
             AttackTimer += 1f;
 
-            if (NPC.velocity.Y == 0f && AttackTimer % 68f == 1f)
+            if (NPC.velocity.Y == 0f && AttackTimer % 85f == 1f)
             {
                 float dir = player.Center.X >= NPC.Center.X ? 1f : -1f;
-                NPC.velocity = new Vector2(dir * 5.2f, -9.5f);
+                NPC.velocity = new Vector2(dir * 4.4f, -8.2f);
             }
 
             ScratchA += 1f;
@@ -134,6 +145,7 @@ namespace Pelolelo.NPCs.Bosses
         {
             ScratchA = 0f;
             AttackTimer = 0f;
+            NPC.takenDamageMultiplier = 1f;
 
             int next = (int)ScratchB % 4;
             ScratchB += 1f;
@@ -141,25 +153,27 @@ namespace Pelolelo.NPCs.Bosses
             Attack = next == 0
                 ? AttackCharge
                 : next == 1
-                    ? AttackLeap
+                    ? AttackStomp
                     : next == 2
                         ? AttackBreath
-                        : AttackNova;
+                        : AttackHornBurst;
         }
 
         // ------------------------------------------------------------------
-        // Poder 1: investida com chifres de estaca
+        // Poder 1: Investida dos Chifres (bem telegrafada, pune quem erra)
         // ------------------------------------------------------------------
 
         private void UpdateCharge(Player player)
         {
-            const int windup = 22;
+            const int windup = 34;
+            const int chargeTicks = 56;
 
             AttackTimer += 1f;
 
             if (AttackTimer <= windup)
             {
-                NPC.velocity.X *= 0.7f;
+                // Prepara: cabeca baixa, patas raspando o chao.
+                NPC.velocity.X *= 0.6f;
 
                 if (AttackTimer == 1f)
                 {
@@ -168,7 +182,7 @@ namespace Pelolelo.NPCs.Bosses
 
                 if (AttackTimer % 5f == 0f)
                 {
-                    SpawnDust(2);
+                    SpawnDust(2, true);
                 }
 
                 return;
@@ -177,24 +191,37 @@ namespace Pelolelo.NPCs.Bosses
             if (AttackTimer == windup + 1f)
             {
                 ScratchA = player.Center.X >= NPC.Center.X ? 1f : -1f;
+                SoundEngine.PlaySound(SoundID.Item1, NPC.Center);
             }
 
-            NPC.velocity.X = ScratchA * 14.5f;
-
-            // Deixa estacas de gelo no caminho.
-            if (AttackTimer % 7f == 0f)
+            if (AttackTimer <= windup + chargeTicks)
             {
-                SpawnIceShard(new Vector2(NPC.Center.X, NPC.Bottom.Y - 20f));
+                NPC.velocity.X = ScratchA * 15.5f;
+
+                if (AttackTimer % 3f == 0f)
+                {
+                    SpawnDust(2, true);
+                }
+
+                if (NPC.collideX)
+                {
+                    // Errou: bateu na parede e ficou tonto.
+                    Attack = AttackStunned;
+                    AttackTimer = 0f;
+                    NPC.velocity = Vector2.Zero;
+                    SpawnDust(14, true);
+                    SoundEngine.PlaySound(SoundID.Dig, NPC.Center);
+                }
+
+                return;
             }
 
-            if (NPC.collideX || AttackTimer >= windup + 50f)
+            if (AttackTimer == windup + chargeTicks + 1f)
             {
-                // Bateu na parede ou terminou a investida: para e fica aberto.
-                Attack = AttackStunned;
+                // Passou direto e freiou: janela curta.
+                Attack = AttackSkid;
                 AttackTimer = 0f;
-                NPC.velocity = Vector2.Zero;
-                SpawnDust(10, true);
-                SoundEngine.PlaySound(SoundID.Dig, NPC.Center);
+                NPC.takenDamageMultiplier = 1.25f;
             }
         }
 
@@ -202,79 +229,95 @@ namespace Pelolelo.NPCs.Bosses
         {
             AttackTimer += 1f;
             NPC.velocity.X *= 0.6f;
+            NPC.takenDamageMultiplier = 1.5f;
 
             if (AttackTimer % 6f == 0f)
             {
                 SpawnDust(2);
             }
 
-            if (AttackTimer >= 55f)
+            if (AttackTimer >= 75f)
+            {
+                BackToChase();
+            }
+        }
+
+        private void UpdateSkid(Player player)
+        {
+            AttackTimer += 1f;
+            NPC.velocity.X *= 0.74f;
+            NPC.takenDamageMultiplier = 1.25f;
+
+            if (AttackTimer % 5f == 0f)
+            {
+                SpawnDust(2, true);
+            }
+
+            if (AttackTimer >= 42f || Math.Abs(NPC.velocity.X) < 0.6f)
             {
                 BackToChase();
             }
         }
 
         // ------------------------------------------------------------------
-        // Poder 2: salto que esmaga com anel de estacas
+        // Poder 2: Pisoteio Congelante (onda de gelo na superficie)
         // ------------------------------------------------------------------
 
-        private void UpdateLeap(Player player)
+        private void UpdateStomp(Player player)
         {
+            const int windup = 26;
+
             AttackTimer += 1f;
+            NPC.velocity.X *= 0.6f;
 
-            if (AttackTimer == 1f)
+            if (AttackTimer <= windup)
             {
-                // Salto longo mirando no jogador, para pegar quem fica longe.
-                float dx = player.Center.X - NPC.Center.X;
-                float dir = dx >= 0f ? 1f : -1f;
-                float jumpX = MathHelper.Clamp(Math.Abs(dx) / 55f, 2.5f, 9.5f) * dir;
-                float jumpY = -13.2f - MathHelper.Clamp(Math.Abs(dx) / 400f, 0f, 2.6f);
-                NPC.velocity = new Vector2(jumpX, jumpY);
-                SoundEngine.PlaySound(SoundID.Item1, NPC.Center);
-            }
-
-            if (AttackTimer > 12f && NPC.velocity.Y == 0f)
-            {
-                SpawnDust(12, true);
-                SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
-
-                Vector2 feet = new Vector2(NPC.Center.X, NPC.Bottom.Y - 20f);
-                SpawnIceShard(feet + new Vector2(-55f, 0f));
-                SpawnIceShard(feet + new Vector2(55f, 0f));
-                SpawnIceShard(feet + new Vector2(-110f, 0f));
-                SpawnIceShard(feet + new Vector2(110f, 0f));
-                SpawnIceShard(feet + new Vector2(-165f, 0f));
-                SpawnIceShard(feet + new Vector2(165f, 0f));
-
-                if (Vector2.Distance(player.Center, NPC.Center) < 120f)
+                if (AttackTimer == 1f)
                 {
-                    player.AddBuff(BuffID.Slow, 100);
+                    SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
                 }
 
-                BackToChase();
+                if (AttackTimer % 5f == 0f)
+                {
+                    SpawnDust(2, true);
+                }
+
                 return;
             }
 
-            if (AttackTimer > 200f)
+            if (AttackTimer == windup + 1f)
+            {
+                SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
+                SpawnDust(20, true);
+
+                if (Main.netMode != NetmodeID.MultiplayerClient)
+                {
+                    int type = ModContent.ProjectileType<IceWave>();
+                    Vector2 spawn = new Vector2(NPC.Center.X, NPC.Bottom.Y - 24f);
+                    Projectile.NewProjectile(NPC.GetSource_FromAI(), spawn + new Vector2(30f, 0f), new Vector2(8.5f, 0f), type, 22, 6f);
+                    Projectile.NewProjectile(NPC.GetSource_FromAI(), spawn - new Vector2(30f, 0f), new Vector2(-8.5f, 0f), type, 22, 6f);
+                }
+            }
+
+            if (AttackTimer >= windup + 30f)
             {
                 BackToChase();
             }
         }
 
         // ------------------------------------------------------------------
-        // Poder 3: sopro gelado de longe (congela e lanca bolas de gelo)
+        // Poder 3: Sopro Invernal (cone frontal de ar gelado)
         // ------------------------------------------------------------------
 
         private void UpdateBreath(Player player)
         {
-            const int windup = 22;
-            const int blow = 30;
+            const int windup = 28;
+            const int blow = 32;
 
             AttackTimer += 1f;
-            NPC.velocity.X *= 0.8f;
+            NPC.velocity.X *= 0.75f;
 
             Vector2 origin = NPC.Center + new Vector2(0f, -8f);
-            Vector2 aim = (player.Center - origin).SafeNormalize(Vector2.UnitX);
 
             if (AttackTimer == 1f)
             {
@@ -284,6 +327,8 @@ namespace Pelolelo.NPCs.Bosses
             if (AttackTimer <= windup)
             {
                 // Aviso: linha de neve apontando para o jogador.
+                breathAim = (player.Center - origin).SafeNormalize(Vector2.UnitX);
+
                 for (int i = 0; i < 2; i++)
                 {
                     float dist = 60f + AttackTimer * 16f + i * 90f;
@@ -293,7 +338,7 @@ namespace Pelolelo.NPCs.Bosses
                         continue;
                     }
 
-                    SpawnDustAt(origin + aim * dist);
+                    SpawnDustAt(origin + breathAim * dist);
                 }
 
                 return;
@@ -301,49 +346,37 @@ namespace Pelolelo.NPCs.Bosses
 
             if (AttackTimer == windup + 1f)
             {
-                // Rajada de bolas de gelo miradas no jogador.
-                if (Main.netMode != NetmodeID.MultiplayerClient)
-                {
-                    for (int i = -1; i <= 1; i++)
-                    {
-                        Vector2 velocity = aim.RotatedBy(i * 0.14f) * 7.2f;
-
-                        Projectile.NewProjectile(
-                            NPC.GetSource_FromAI(),
-                            origin,
-                            velocity,
-                            ModContent.ProjectileType<FrostShard>(),
-                            15,
-                            3f
-                        );
-                    }
-                }
-
                 SoundEngine.PlaySound(SoundID.Item1, NPC.Center);
             }
 
             if (AttackTimer <= windup + blow)
             {
-                Vector2 forward = new Vector2(aim.X, 0f).SafeNormalize(Vector2.UnitX);
+                Vector2 forward = new Vector2(breathAim.X, 0f).SafeNormalize(Vector2.UnitX);
 
                 for (int i = 0; i < 3; i++)
                 {
                     float dist = Main.rand.NextFloat(40f, 640f);
                     float spread = Main.rand.NextFloat(-0.35f, 0.35f) * dist;
-                    Vector2 pos = origin + aim * dist + new Vector2(0f, spread - 20f);
+                    Vector2 pos = origin + breathAim * dist + new Vector2(0f, spread - 20f);
                     Dust dust = Dust.NewDustDirect(pos, 6, 6, DustID.Snow, 0f, 0f, 110, default, 1.4f);
                     dust.velocity = forward * 5f + new Vector2(0f, -0.4f);
                     dust.noGravity = true;
                 }
 
                 Vector2 diff = player.Center - origin;
-                float forwardDist = Vector2.Dot(diff, aim);
-                float sideDist = Math.Abs(Vector2.Dot(diff, new Vector2(-aim.Y, aim.X)));
+                float forwardDist = Vector2.Dot(diff, breathAim);
+                float sideDist = Math.Abs(Vector2.Dot(diff, new Vector2(-breathAim.Y, breathAim.X)));
 
                 if (forwardDist > 0f && forwardDist < 640f && sideDist < 40f + forwardDist * 0.3f)
                 {
                     player.AddBuff(BuffID.Slow, 90);
-                    player.velocity += aim * 0.35f;
+                    player.velocity += breathAim * 0.35f;
+
+                    if (Main.netMode != NetmodeID.MultiplayerClient && !player.immune)
+                    {
+                        int hitDir = breathAim.X >= 0f ? 1 : -1;
+                        player.Hurt(PlayerDeathReason.ByNPC(NPC.whoAmI), 14, hitDir);
+                    }
                 }
 
                 return;
@@ -356,15 +389,16 @@ namespace Pelolelo.NPCs.Bosses
         }
 
         // ------------------------------------------------------------------
-        // Poder 4: nova de gelo (empurra e cerca quem cola no boss)
+        // Poder 4: Ruptura dos Chifres (fragmentos em volta, depois vulneravel)
         // ------------------------------------------------------------------
 
-        private void UpdateNova(Player player)
+        private void UpdateHornBurst(Player player)
         {
-            const int windup = 24;
+            const int windup = 28;
+            const int openTicks = 54;
 
             AttackTimer += 1f;
-            NPC.velocity.X *= 0.7f;
+            NPC.velocity.X *= 0.65f;
 
             if (AttackTimer == 1f)
             {
@@ -373,11 +407,11 @@ namespace Pelolelo.NPCs.Bosses
 
             if (AttackTimer <= windup)
             {
+                // Chifres brilhando.
                 for (int i = 0; i < 2; i++)
                 {
-                    float angle = MathHelper.TwoPi * (i / 2f + AttackTimer * 0.01f);
-                    Vector2 pos = NPC.Center + new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle) * 0.5f) * (44f + AttackTimer * 2.2f);
-                    SpawnDustAt(pos);
+                    float angle = AttackTimer * 0.5f + i * MathHelper.Pi;
+                    SpawnDustAt(NPC.Center + new Vector2(0f, -NPC.height * 0.3f) + new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle)) * 52f);
                 }
 
                 return;
@@ -385,30 +419,48 @@ namespace Pelolelo.NPCs.Bosses
 
             if (AttackTimer == windup + 1f)
             {
-                int count = 10;
+                SoundEngine.PlaySound(SoundID.Item1, NPC.Center);
+                SpawnDust(14, true);
 
-                for (int i = 0; i < count; i++)
+                if (Main.netMode != NetmodeID.MultiplayerClient)
                 {
-                    float angle = MathHelper.TwoPi * i / count;
-                    Vector2 offset = new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle) * 0.55f) * 86f;
-                    SpawnIceShard(NPC.Center + new Vector2(offset.X, offset.Y + NPC.height * 0.35f));
-                }
+                    Vector2 origin = NPC.Center + new Vector2(0f, -NPC.height * 0.2f);
+                    int count = 10;
+                    int type = ModContent.ProjectileType<FrostShard>();
 
-                SpawnDust(18, true);
+                    for (int i = 0; i < count; i++)
+                    {
+                        float angle = MathHelper.TwoPi * i / count + 0.2f;
+                        Vector2 velocity = new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle)) * 6.8f;
 
-                Vector2 diff = player.Center - NPC.Center;
-
-                if (diff.Length() < 150f)
-                {
-                    Vector2 dir = diff.SafeNormalize(Vector2.UnitX);
-                    player.velocity = dir * 9f + new Vector2(0f, -3f);
+                        // ai0 = 1: sem perseguicao, direcao fixa.
+                        Projectile.NewProjectile(
+                            NPC.GetSource_FromAI(),
+                            origin,
+                            velocity,
+                            type,
+                            16,
+                            3f,
+                            ai0: 1f
+                        );
+                    }
                 }
             }
 
-            if (AttackTimer >= 48f)
+            if (AttackTimer <= windup + 1f + openTicks)
             {
-                BackToChase();
+                // Cabeca baixa: vulneravel.
+                NPC.takenDamageMultiplier = 1.4f;
+
+                if (AttackTimer % 6f == 0f)
+                {
+                    SpawnDust(2);
+                }
+
+                return;
             }
+
+            BackToChase();
         }
 
         private void SpawnDustAt(Vector2 pos)
@@ -416,23 +468,6 @@ namespace Pelolelo.NPCs.Bosses
             Dust dust = Dust.NewDustDirect(pos, 4, 4, DustID.Snow, 0f, 0f, 110, default, 1.3f);
             dust.noGravity = true;
             dust.velocity *= 0.3f;
-        }
-
-        private void SpawnIceShard(Vector2 position)
-        {
-            if (Main.netMode == NetmodeID.MultiplayerClient)
-            {
-                return;
-            }
-
-            Projectile.NewProjectile(
-                NPC.GetSource_FromAI(),
-                position,
-                Vector2.Zero,
-                ModContent.ProjectileType<IceShard>(),
-                16,
-                1f
-            );
         }
 
         private void BackToChase()
