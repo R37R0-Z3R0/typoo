@@ -67,6 +67,9 @@ namespace Pelolelo.Common.Bosses
         protected virtual void OnPhaseTwoStart(Player player) { }
         protected virtual bool CanHitPlayerNow() => true;
 
+        // Boss escondido (enterrado, submerso): o anti-camp nao conta enquanto isso.
+        protected virtual bool SuppressAntiCamp => false;
+
         public override void SetStaticDefaults()
         {
             NPCID.Sets.MPAllowedEnemies[NPC.type] = true;
@@ -139,7 +142,7 @@ namespace Pelolelo.Common.Bosses
 
             // Anti-camuflagem: se o jogador ficar longe ou atras de parede por
             // muito tempo, o boss teleporta perto dele (estilo King Slime).
-            if (State == StateFight)
+            if (State == StateFight && !SuppressAntiCamp)
             {
                 float distance = Vector2.Distance(NPC.Center, player.Center);
                 bool blocked = distance > AntiCampDistance
