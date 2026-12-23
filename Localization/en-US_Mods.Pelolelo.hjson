@@ -272,18 +272,21 @@ Projectiles: {
 	GroveAcorn.DisplayName: Grove Acorn
 	GroveLeafShard.DisplayName: Grove Leaf Shard
 	GroveVineGrip.DisplayName: Grove Vine Grip
-	SandBoulder.DisplayName: Sand Boulder
 	TideWave.DisplayName: Tide Wave
-	ThornSpike.DisplayName: Thorn Spike
-	IceShard.DisplayName: Ice Shard
 	FrostShard.DisplayName: Frost Shard
-	Stalactite.DisplayName: Stalactite
-	SandGlob.DisplayName: Sand Glob
-	Quicksand.DisplayName: Quicksand
 	BrineBubble.DisplayName: Brine Bubble
-	SporeCloud.DisplayName: Spore Cloud
 	GroundShockwave.DisplayName: Ground Shockwave
-	RockPillar.DisplayName: Rock Pillar
+	GeologyPlate.DisplayName: Stone Plate
+	RisingRock.DisplayName: Rising Rock
+	LeafBlade.DisplayName: Leaf Blade
+	GroundMark.DisplayName: Landing Mark
+	GeoTriangle.DisplayName: Unstable Geometry
+	GeoNode.DisplayName: Energy Node
+	PyramidPlate.DisplayName: Pyramid Plate
+	GeoBeam.DisplayName: Inner Chamber
+	PressureBubble.DisplayName: Pressure Bubble
+	AbyssalBeam.DisplayName: Abyssal Opening
+	IceWave.DisplayName: Ice Wave
 }
 
 Buffs: {
