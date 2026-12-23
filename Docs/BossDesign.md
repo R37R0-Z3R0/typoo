@@ -131,10 +131,10 @@ Os Wardens são importantes e perigosos, mas menores que as Runas. A evolução 
 - **Runa:** Saxum (Rocha). **Local:** caverna.
 - **Vida:** 3.800. **Fase 2:** 1.900 (no código ainda é fase única).
 - **Identidade visual:** massa geológica. Tronco muito largo feito de camadas de rocha, cabeça pequena encaixada entre os ombros, braços enormes com antebraços maiores, pernas curtas e resistentes, placas de pedra flutuando perto do corpo, abertura no peito com uma formação mineral diferente. Parece construído de formações geológicas, sem simetria perfeita.
-- **Identidade de combate:** modifica a arena e usa o próprio peso. Não atira pedras no jogador.
+- **Identidade de combate:** modifica a arena, usa o próprio peso e arremessa rochedos para cima, para atingir quem tenta ficar no alto.
 - **Habilidades:**
   - **Impacto Profundo:** golpeia o chão; ondas de impacto correm pela superfície e o jogador precisa saltar.
-  - **Deslocamento Geológico:** placas se desprendem, caem em pontos marcados da arena e depois voltam para o corpo.
+  - **Arremesso de Rochas:** pega pedras soltas e arremessa para cima; elas sobem, caem em cima do jogador (no chão ou no ar) e quebram ao bater no bloco.
   - **Ruptura:** parte do chão se eleva e cria pilares temporários que alteram a movimentação.
   - **Compressão:** recolhe as placas, fica protegido por alguns segundos e solta uma explosão de energia mineral ao redor.
 - **Eco:**
