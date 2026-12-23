@@ -100,7 +100,7 @@ namespace Pelolelo.NPCs.Enemies
 
             for (int i = 0; i < count; i++)
             {
-                Dust dust = Dust.NewDustDirect(NPC.position, NPC.width, NPC.height, DustID.Stone, Main.rand.NextFloat(-1.4f, 1.4f), Main.rand.NewFloat(-1.6f, 0.6f), 100, default, 1f);
+                Dust dust = Dust.NewDustDirect(NPC.position, NPC.width, NPC.height, DustID.Stone, Main.rand.NextFloat(-1.4f, 1.4f), Main.rand.NextFloat(-1.6f, 0.6f), 100, default, 1f);
                 dust.noGravity = Main.rand.NextBool(3);
             }
         }

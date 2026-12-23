@@ -243,6 +243,101 @@ Items: {
 		DisplayName: Stone Seal
 		Tooltip: Awakens the Stonewarden underground or in a cave.
 	}
+
+	DuneCore: {
+		DisplayName: Dune Core
+		Tooltip: A warm lump of compacted sand left by the Dunewarden.
+	}
+
+	BrineCore: {
+		DisplayName: Brine Core
+		Tooltip: A salty heart pulled from the Tidewarden's shell.
+	}
+
+	ThornCore: {
+		DisplayName: Thorn Core
+		Tooltip: A hard seed that still wants to grow. Dropped by the Thornwarden.
+	}
+
+	FrostCore: {
+		DisplayName: Frost Core
+		Tooltip: Old ice that never melts. Dropped by the Frostwarden.
+	}
+
+	StoneCore: {
+		DisplayName: Stone Core
+		Tooltip: Cracked stone with mineral energy trapped inside. Dropped by the Stonewarden.
+	}
+
+	DuneBoomerang: {
+		DisplayName: Dune Boomerang
+		Tooltip: Flies out, curves back, and sometimes slows what it hits.
+	}
+
+	StoneSpear: {
+		DisplayName: Stone Spear
+		Tooltip: Long reach and heavy knockback.
+	}
+
+	ThornYoyo: {
+		DisplayName: Thorn Yoyo
+		Tooltip: Poisons enemies and marks them for your minions.
+	}
+
+	FrostbiteSaber: {
+		DisplayName: Frostbite Saber
+		Tooltip: Every hit burns with frost and may slow the enemy.
+	}
+
+	ScarabBow: {
+		DisplayName: Scarab Bow
+		Tooltip: Shoots your arrows. Sometimes also throws a bouncing sand pellet.
+	}
+
+	SandBall: {
+		DisplayName: Sand Ball
+		Tooltip: A thrown ball of packed sand. Bounces up to 3 times.
+	}
+
+	BrineBlaster: {
+		DisplayName: Brine Blaster
+		Tooltip: Fires two bubbles in a small spread. Does not use ammo.
+	}
+
+	DuneStaff: {
+		DisplayName: Dune Staff
+		Tooltip: Fires a sand bolt that bounces off walls.
+	}
+
+	ThornTome: {
+		DisplayName: Thorn Tome
+		Tooltip: Fires three thorns. Each one poisons.
+	}
+
+	BrineTome: {
+		DisplayName: Brine Tome
+		Tooltip: Fires a slow orb that pierces enemies and slows them.
+	}
+
+	ThornWhip: {
+		DisplayName: Thorn Whip
+		Tooltip: Poisons enemies and sends your minions after them.
+	}
+
+	BrineLash: {
+		DisplayName: Brine Lash
+		Tooltip: Longer reach. Slows and soaks enemies.
+	}
+
+	ThornlingStaff: {
+		DisplayName: Thornling Staff
+		Tooltip: Summons a flying Thornling that bites the nearest enemy.
+	}
+
+	BrineLantern: {
+		DisplayName: Brine Lantern
+		Tooltip: Summons a floating jelly that shoots bubbles at enemies.
+	}
 }
 
 NPCs: {
@@ -255,6 +350,11 @@ NPCs: {
 	Thornwarden.DisplayName: Thornwarden
 	Frostwarden.DisplayName: Frostwarden
 	Stonewarden.DisplayName: Stonewarden
+	DuneScarab.DisplayName: Dune Scarab
+	BrineSkitter.DisplayName: Brine Skitter
+	ThornStalker.DisplayName: Thorn Stalker
+	FrostWisp.DisplayName: Frost Wisp
+	StoneGrub.DisplayName: Stone Grub
 }
 
 Projectiles: {
@@ -287,6 +387,19 @@ Projectiles: {
 	PressureBubble.DisplayName: Pressure Bubble
 	AbyssalBeam.DisplayName: Abyssal Opening
 	IceWave.DisplayName: Ice Wave
+	DuneBoomerangProj.DisplayName: Dune Boomerang
+	StoneSpearProj.DisplayName: Stone Spear
+	ThornYoyoProj.DisplayName: Thorn Yoyo
+	SandPelletProj.DisplayName: Sand Pellet
+	SandBallProj.DisplayName: Sand Ball
+	BrineShot.DisplayName: Brine Shot
+	SandBoltProj.DisplayName: Sand Bolt
+	ThornSpikeProj.DisplayName: Thorn Spike
+	BrineOrbProj.DisplayName: Brine Orb
+	ThornWhipProj.DisplayName: Thorn Whip
+	BrineLashProj.DisplayName: Brine Lash
+	ThornlingMinion.DisplayName: Thornling
+	BrineJellyMinion.DisplayName: Brine Jelly
 }
 
 Buffs: {
