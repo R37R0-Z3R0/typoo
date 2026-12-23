@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -5,32 +6,33 @@ using Terraria.ModLoader;
 
 namespace Pelolelo.Projectiles.Bosses.Wardens
 {
-    // Bolha de salmoura do Tidewarden. Passa por paredes e persegue o jogador
-    // devagar. Deixa lento quem encosta.
+    // Bolha de salmoura do Tidewarden. Passa por paredes, persegue o jogador
+    // devagar e sobe e desce feito bolha na agua. Deixa lento quem encosta.
     public class BrineBubble : ModProjectile
     {
         public override string Texture =>
-            "Terraria/Images/Projectile_" + ProjectileID.WaterBolt;
+            "Pelolelo/Assets/Projectiles/Bosses/Wardens/BrineBubble";
 
         public override void SetDefaults()
         {
-            Projectile.width = 20;
-            Projectile.height = 20;
+            Projectile.width = 28;
+            Projectile.height = 28;
             Projectile.hostile = true;
             Projectile.friendly = false;
             Projectile.penetrate = 1;
-            Projectile.timeLeft = 240;
+            Projectile.timeLeft = 260;
             Projectile.tileCollide = false;
             Projectile.ignoreWater = true;
             Projectile.knockBack = 2f;
             Projectile.aiStyle = -1;
+            Projectile.alpha = 30;
         }
 
         public override void AI()
         {
             Projectile.localAI[0] += 1f;
 
-            if (Projectile.localAI[0] > 24f)
+            if (Projectile.localAI[0] > 20f)
             {
                 Player target = null;
                 float best = float.MaxValue;
@@ -56,26 +58,36 @@ namespace Pelolelo.Projectiles.Bosses.Wardens
                 if (target != null)
                 {
                     Vector2 desired = (target.Center - Projectile.Center)
-                        .SafeNormalize(Projectile.velocity) * 5.2f;
+                        .SafeNormalize(Projectile.velocity) * 3.6f;
 
-                    Projectile.velocity = Vector2.Lerp(Projectile.velocity, desired, 0.04f);
+                    Projectile.velocity = Vector2.Lerp(Projectile.velocity, desired, 0.035f);
                 }
             }
 
-            Projectile.rotation += 0.08f;
+            // Flutua: sobe e desce devagar feito bolha.
+            Projectile.velocity.Y += (float)Math.Sin(Projectile.localAI[0] * 0.16f) * 0.14f;
 
-            if (Main.rand.NextBool(4))
+            float maxSpeed = 4.4f;
+
+            if (Projectile.velocity.Length() > maxSpeed)
+            {
+                Projectile.velocity = Projectile.velocity.SafeNormalize(Vector2.UnitX) * maxSpeed;
+            }
+
+            Projectile.rotation = 0f;
+
+            if (Main.rand.NextBool(6))
             {
                 Dust dust = Dust.NewDustDirect(
                     Projectile.position,
                     Projectile.width,
                     Projectile.height,
-                    DustID.Smoke,
-                    0f,
-                    0f,
+                    DustID.Water,
+                    Main.rand.NextFloat(-0.6f, 0.6f),
+                    Main.rand.NextFloat(-1.4f, -0.4f),
                     120,
                     default,
-                    1.1f
+                    1f
                 );
                 dust.velocity *= 0.3f;
                 dust.noGravity = true;
@@ -95,7 +107,7 @@ namespace Pelolelo.Projectiles.Bosses.Wardens
                     Projectile.position,
                     Projectile.width,
                     Projectile.height,
-                    DustID.Smoke,
+                    DustID.Water,
                     Main.rand.NextFloat(-2f, 2f),
                     Main.rand.NextFloat(-2f, 0f)
                 );
