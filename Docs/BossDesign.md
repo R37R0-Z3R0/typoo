@@ -32,6 +32,21 @@ Documento de design dos 30 bosses. Ainda não é código. Tudo pode mudar.
 | 5 | Frostwarden | Nix (Geada) | Gelo | 3.200 | 1.600 |
 | 6 | Stonewarden | Saxum (Rocha) | Caverna | 3.800 | 1.900 |
 
+## Identidade dos Wardens
+
+Cada Warden tem uma forma própria de lutar. Não é só o mesmo ataque com outra cor.
+
+| Guardião | Identidade visual | Identidade de combate |
+| --- | --- | --- |
+| Mata | Árvore ambulante | Raízes e controle de área |
+| Pedra | Massa geológica | Impactos e terreno |
+| Selva | Inseto vegetal construído | Combate corpo a corpo |
+| Geada | Cervo congelado | Investidas e força física |
+| Deserto | Pirâmide animada | Geometria e alinhamento |
+| Oceano | Ostra colossal | Defesa, exposição e bolhas |
+
+Os Wardens são importantes e perigosos, mas menores que as Runas. A evolução visual maior fica para as entidades originais.
+
 ### 1. Grovewarden
 
 - **Runa:** Dumetum (Mata). **Local:** floresta de superfície.
@@ -50,12 +65,14 @@ Documento de design dos 30 bosses. Ainda não é código. Tudo pode mudar.
 ### 2. Dunewarden
 
 - **Runa:** Sanblo (Areia). **Local:** deserto.
-- **Vida:** 1.800. **Fase 2:** 900.
+- **Vida:** 1.800. **Fase 2:** 900 (no código ainda é fase única).
+- **Identidade visual:** pirâmide viva. Corpo em pirâmide truncada, abertura geométrica no centro, blocos pequenos flutuando em volta, base de fragmentos soltos, marcas antigas gravadas. Sem rosto, sem braços, sem pernas. Flutua.
+- **Identidade de combate:** geometria, alinhamento e reorganização espacial.
 - **Habilidades:**
-  - Bola de areia: rola e quica nas paredes; quebra em 3 escaravelhos se bater 3 vezes.
-  - Cava: some na areia e aparece depois, com aviso de areia levantando.
-  - Investida em linha reta.
-- **Fase 2:** bola maior e mais rápida; os buracos viram areia movediça que puxa.
+  - **Geometria Instável:** três pontos de energia (dois no chão, um no ar) formam um triângulo; depois do aviso, a descarga atravessa as linhas.
+  - **Distorção:** inclina o corpo e cria uma corrente de areia que empurra o jogador para o lado.
+  - **Câmara Interna:** abre o centro e dispara uma descarga reta; o jogador sai da linha do aviso.
+  - **Reorganização:** as placas giram em volta do núcleo. O núcleo fica exposto, mas as placas bloqueiam a aproximação.
 - **Eco:**
   - Arma: **Bola de Areia** (ranged, arremesso que quica).
   - Acessório: **Casco de Escaravelho** (reduz dano de pancada).
@@ -64,12 +81,14 @@ Documento de design dos 30 bosses. Ainda não é código. Tudo pode mudar.
 ### 3. Tidewarden
 
 - **Runa:** Seave (Oceano). **Local:** praia.
-- **Vida:** 2.200. **Fase 2:** 1.100.
+- **Vida:** 2.200. **Fase 2:** 1.100 (no código ainda é fase única).
+- **Identidade visual:** ostra colossal. Concha grande e assimétrica, camadas grossas azuladas e acinzentadas, núcleo mineral luminoso no interior (não é uma pérola redonda), apêndices aquáticos na base. Anda por pequenos impulsos de água.
+- **Identidade de combate:** defesa, exposição e bolhas. Concha fechada = toma pouco dano; concha aberta = hora de atacar.
 - **Habilidades:**
-  - Pinça: agarra e arremessa o jogador.
-  - Concha de coral: por 3s reflete os tiros do jogador; depois abre por 2s (janela de dano).
-  - Onda que empurra o jogador para a água. Na água a luta fica mais difícil.
-- **Fase 2:** chama 2 caranguejos pequenos.
+  - **Bolhas Errantes:** várias bolhas pequenas que perseguem o jogador e passam por blocos.
+  - **Bolha de Pressão:** bolha grande e lenta que acompanha o jogador; quando estoura, solta bolhas menores.
+  - **Maré Violenta:** fecha a concha, junta água e solta uma onda horizontal que empurra o jogador.
+  - **Abertura Abissal:** abre a concha e dispara um jato de água reto; o núcleo fica exposto antes e depois do ataque.
 - **Eco:**
   - Arma: **Pinça Coralina** (melee, agarra e puxa).
   - Acessório: **Concha Espelho** (reflete 1 projétil a cada 10s).
@@ -78,12 +97,14 @@ Documento de design dos 30 bosses. Ainda não é código. Tudo pode mudar.
 ### 4. Thornwarden
 
 - **Runa:** Thyra (Selva). **Local:** selva.
-- **Vida:** 2.700. **Fase 2:** 1.350.
+- **Vida:** 2.700. **Fase 2:** 1.350 (no código ainda é fase única).
+- **Identidade visual:** inseto vegetal construído. Corpo segmentado com placas de folha, dois braços compridos terminados em lâminas rígidas, cabeça pequena com coroa de folhas, pernas traseiras fortes, núcleo verde protegido no tórax. Parece projetado, não mutado.
+- **Identidade de combate:** corpo a corpo agressivo. Ele próprio é a arma; não domina a arena com espinhos e vinhas.
 - **Habilidades:**
-  - Espinhos que sobem em linha no chão, com aviso.
-  - Salto com foice; duas foices na fase 2.
-  - Esporos que grudam no jogador e deixam lento. Se o jogador encostar no boss com esporo, o boss toma dano extra.
-- **Fase 2:** solta flores que atiram sementes; pisar nelas fecha a flor.
+  - **Corte Duplo:** cruza os braços e dá dois golpes rápidos em sequência, em alturas diferentes.
+  - **Salto Predatório:** salta para perto do jogador; o ponto de pouso é marcado antes.
+  - **Lâminas Dispersas:** leque de folhas em trajetórias fixas, com vãos seguros.
+  - **Postura de Caça:** abaixa, encadeia golpes rápidos e termina com um golpe pesado que deixa uma abertura para contra-atacar.
 - **Eco:**
   - Arma: **Foice de Espinho** (melee).
   - Acessório: **Esporo Grudento** (quem te encosta toma veneno).
@@ -92,13 +113,14 @@ Documento de design dos 30 bosses. Ainda não é código. Tudo pode mudar.
 ### 5. Frostwarden
 
 - **Runa:** Nix (Geada). **Local:** gelo.
-- **Vida:** 3.200. **Fase 2:** 1.600.
+- **Vida:** 3.200. **Fase 2:** 1.600 (no código ainda é fase única).
+- **Identidade visual:** cervo congelado, robusto e pesado. Corpo musculoso coberto de gelo, chifres irregulares de cristal, rachaduras congeladas nas pernas e no peito, formação azul-clara no tórax. Antigo e difícil de deter, não elegante.
+- **Identidade de combate:** animal de impacto. Sem armadilhas e sem estruturas: o perigo está no peso e nas investidas.
 - **Habilidades:**
-  - Investida com chifres de estaca.
-  - Deixa estacas de gelo por onde passa.
-  - Congela o chão: o jogador desliza por 2s.
-  - Bate na parede e fica preso por 2s (hora de atacar).
-- **Fase 2:** chifres maiores; a investida deixa neve que atrasa o jogador.
+  - **Investida dos Chifres:** aviso longo; avança rápido. Se erra e bate na parede, fica tonto e aberto para punição.
+  - **Pisoteio Congelante:** patas dianteiras no chão; uma onda de gelo corre pela superfície.
+  - **Sopro Invernal:** cone frontal de ar gelado, com alcance grande e preparo visível.
+  - **Ruptura dos Chifres:** os chifres brilham e soltam fragmentos em volta; depois ele fica com a cabeça baixa e vulnerável.
 - **Eco:**
   - Arma: **Chifre de Gelo** (ranged, lança estacas).
   - Acessório: **Casaco de Neve** (não escorrega no gelo).
@@ -107,12 +129,14 @@ Documento de design dos 30 bosses. Ainda não é código. Tudo pode mudar.
 ### 6. Stonewarden
 
 - **Runa:** Saxum (Rocha). **Local:** caverna.
-- **Vida:** 3.800. **Fase 2:** 1.900.
+- **Vida:** 3.800. **Fase 2:** 1.900 (no código ainda é fase única).
+- **Identidade visual:** massa geológica. Tronco muito largo feito de camadas de rocha, cabeça pequena encaixada entre os ombros, braços enormes com antebraços maiores, pernas curtas e resistentes, placas de pedra flutuando perto do corpo, abertura no peito com uma formação mineral diferente. Parece construído de formações geológicas, sem simetria perfeita.
+- **Identidade de combate:** modifica a arena e usa o próprio peso. Não atira pedras no jogador.
 - **Habilidades:**
-  - Derruba estalactites do teto; a sombra marca o chão.
-  - Soco que racha o chão; a rachadura explode depois.
-  - Vira uma pedra e rola; quica nas paredes.
-- **Fase 2:** chama 2 pedras pequenas que rolam.
+  - **Impacto Profundo:** golpeia o chão; ondas de impacto correm pela superfície e o jogador precisa saltar.
+  - **Deslocamento Geológico:** placas se desprendem, caem em pontos marcados da arena e depois voltam para o corpo.
+  - **Ruptura:** parte do chão se eleva e cria pilares temporários que alteram a movimentação.
+  - **Compressão:** recolhe as placas, fica protegido por alguns segundos e solta uma explosão de energia mineral ao redor.
 - **Eco:**
   - Arma: **Punho de Pedra** (melee).
   - Acessório: **Estalactite** (ao pular, cai uma pedra).
