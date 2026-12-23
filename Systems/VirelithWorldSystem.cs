@@ -12,6 +12,11 @@ namespace Pelolelo.Systems
     public class VirelithWorldSystem : ModSystem
     {
         private const string DownedGrovewardenKey = "DownedGrovewarden";
+        private const string DownedDunewardenKey = "DownedDunewarden";
+        private const string DownedTidewardenKey = "DownedTidewarden";
+        private const string DownedThornwardenKey = "DownedThornwarden";
+        private const string DownedFrostwardenKey = "DownedFrostwarden";
+        private const string DownedStonewardenKey = "DownedStonewarden";
         private const string LivingGroveKey = "LivingGroveDome";
         private const string LivingGroveXKey = "LivingGroveDomeX";
         private const string LivingGroveYKey = "LivingGroveDomeY";
@@ -21,7 +26,20 @@ namespace Pelolelo.Systems
         private const int LivingGroveHalfHeightUp = 90;
         private const int LivingGroveHalfHeightDown = 12;
 
+        // Indices usados por MarkWardenDefeated. Mantem a chamada simples no GlobalNPC.
+        public const int WardenGrove = 0;
+        public const int WardenDune = 1;
+        public const int WardenTide = 2;
+        public const int WardenThorn = 3;
+        public const int WardenFrost = 4;
+        public const int WardenStone = 5;
+
         public static bool DownedGrovewarden { get; private set; }
+        public static bool DownedDunewarden { get; private set; }
+        public static bool DownedTidewarden { get; private set; }
+        public static bool DownedThornwarden { get; private set; }
+        public static bool DownedFrostwarden { get; private set; }
+        public static bool DownedStonewarden { get; private set; }
 
         // Onde o domo da Clareira Viva nasceu ou foi summonado (coordenadas de tile).
         public static bool HasLivingGroveDome { get; private set; }
@@ -32,6 +50,11 @@ namespace Pelolelo.Systems
             // Static guarda valor enquanto o jogo esta aberto.
             // ClearWorld evita que o progresso de um mundo vaze para outro.
             DownedGrovewarden = false;
+            DownedDunewarden = false;
+            DownedTidewarden = false;
+            DownedThornwarden = false;
+            DownedFrostwarden = false;
+            DownedStonewarden = false;
             HasLivingGroveDome = false;
             LivingGroveCenter = Point.Zero;
         }
@@ -39,10 +62,12 @@ namespace Pelolelo.Systems
         public override void SaveWorldData(TagCompound tag)
         {
             // So salvamos true. Se for false, nao precisa ocupar espaco no save.
-            if (DownedGrovewarden)
-            {
-                tag[DownedGrovewardenKey] = true;
-            }
+            if (DownedGrovewarden) tag[DownedGrovewardenKey] = true;
+            if (DownedDunewarden) tag[DownedDunewardenKey] = true;
+            if (DownedTidewarden) tag[DownedTidewardenKey] = true;
+            if (DownedThornwarden) tag[DownedThornwardenKey] = true;
+            if (DownedFrostwarden) tag[DownedFrostwardenKey] = true;
+            if (DownedStonewarden) tag[DownedStonewardenKey] = true;
 
             if (HasLivingGroveDome)
             {
@@ -55,6 +80,11 @@ namespace Pelolelo.Systems
         public override void LoadWorldData(TagCompound tag)
         {
             DownedGrovewarden = tag.ContainsKey(DownedGrovewardenKey);
+            DownedDunewarden = tag.ContainsKey(DownedDunewardenKey);
+            DownedTidewarden = tag.ContainsKey(DownedTidewardenKey);
+            DownedThornwarden = tag.ContainsKey(DownedThornwardenKey);
+            DownedFrostwarden = tag.ContainsKey(DownedFrostwardenKey);
+            DownedStonewarden = tag.ContainsKey(DownedStonewardenKey);
             HasLivingGroveDome = tag.ContainsKey(LivingGroveKey);
 
             if (HasLivingGroveDome)
@@ -73,6 +103,11 @@ namespace Pelolelo.Systems
         {
             // Multiplayer: servidor envia o estado do mundo para os clientes.
             writer.Write(DownedGrovewarden);
+            writer.Write(DownedDunewarden);
+            writer.Write(DownedTidewarden);
+            writer.Write(DownedThornwarden);
+            writer.Write(DownedFrostwarden);
+            writer.Write(DownedStonewarden);
             writer.Write(HasLivingGroveDome);
             writer.Write(LivingGroveCenter.X);
             writer.Write(LivingGroveCenter.Y);
@@ -81,6 +116,11 @@ namespace Pelolelo.Systems
         public override void NetReceive(BinaryReader reader)
         {
             DownedGrovewarden = reader.ReadBoolean();
+            DownedDunewarden = reader.ReadBoolean();
+            DownedTidewarden = reader.ReadBoolean();
+            DownedThornwarden = reader.ReadBoolean();
+            DownedFrostwarden = reader.ReadBoolean();
+            DownedStonewarden = reader.ReadBoolean();
             HasLivingGroveDome = reader.ReadBoolean();
             int centerX = reader.ReadInt32();
             int centerY = reader.ReadInt32();
@@ -116,22 +156,79 @@ namespace Pelolelo.Systems
 
         public static void MarkGrovewardenDefeated(Vector2 position)
         {
-            if (DownedGrovewarden)
+            MarkWardenDefeated(WardenGrove, position);
+        }
+
+        // Cada Warden morto abre o bioma dele para os inimigos novos do pre-Hardmode.
+        public static void MarkWardenDefeated(int warden, Vector2 position)
+        {
+            string message;
+            Color color;
+            int dustType;
+
+            switch (warden)
             {
-                return;
+                case WardenGrove:
+                    if (DownedGrovewarden) return;
+                    DownedGrovewarden = true;
+                    message = "The Root Seal weakens. The forest begins to remember you.";
+                    color = new Color(118, 195, 78);
+                    dustType = DustID.Grass;
+                    break;
+
+                case WardenDune:
+                    if (DownedDunewarden) return;
+                    DownedDunewarden = true;
+                    message = "The pyramid sleeps. Sand stirs beneath the dunes.";
+                    color = new Color(226, 190, 108);
+                    dustType = DustID.Sand;
+                    break;
+
+                case WardenTide:
+                    if (DownedTidewarden) return;
+                    DownedTidewarden = true;
+                    message = "The shell closes for good. The tide calls new shells to shore.";
+                    color = new Color(104, 190, 214);
+                    dustType = DustID.Water;
+                    break;
+
+                case WardenThorn:
+                    if (DownedThornwarden) return;
+                    DownedThornwarden = true;
+                    message = "The hunter falls. Tiny jaws wake up in the jungle.";
+                    color = new Color(120, 194, 96);
+                    dustType = DustID.Grass;
+                    break;
+
+                case WardenFrost:
+                    if (DownedFrostwarden) return;
+                    DownedFrostwarden = true;
+                    message = "The antlers crack. Cold lights drift over the snow.";
+                    color = new Color(168, 216, 240);
+                    dustType = DustID.Snow;
+                    break;
+
+                case WardenStone:
+                    if (DownedStonewarden) return;
+                    DownedStonewarden = true;
+                    message = "The mountain is silent. Something armored moves in the caves.";
+                    color = new Color(196, 176, 146);
+                    dustType = DustID.Stone;
+                    break;
+
+                default:
+                    return;
             }
 
-            DownedGrovewarden = true;
-            Color messageColor = new Color(118, 195, 78);
-            string message = "The Root Seal weakens. The forest begins to remember you.";
+            string text = message;
 
             if (Main.netMode == NetmodeID.SinglePlayer)
             {
-                Main.NewText(message, messageColor.R, messageColor.G, messageColor.B);
+                Main.NewText(text, color.R, color.G, color.B);
             }
             else if (Main.netMode == NetmodeID.Server)
             {
-                ChatHelper.BroadcastChatMessage(NetworkText.FromLiteral(message), messageColor);
+                ChatHelper.BroadcastChatMessage(NetworkText.FromLiteral(text), color);
                 NetMessage.SendData(MessageID.WorldData);
             }
 
@@ -146,7 +243,7 @@ namespace Pelolelo.Systems
                     position - new Vector2(36f, 36f),
                     72,
                     72,
-                    DustID.Grass,
+                    dustType,
                     Main.rand.NextFloat(-3f, 3f),
                     Main.rand.NextFloat(-4f, 1f),
                     120,
