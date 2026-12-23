@@ -13,12 +13,12 @@ namespace Pelolelo.Items.Weapons.Ranged
 
         public override void SetDefaults()
         {
-            Item.damage = 20;
+            Item.damage = 18;
             Item.DamageType = DamageClass.Ranged;
             Item.width = 16;
             Item.height = 16;
-            Item.useTime = 22;
-            Item.useAnimation = 22;
+            Item.useTime = 24;
+            Item.useAnimation = 24;
             Item.useStyle = ItemUseStyleID.Swing;
             Item.noUseGraphic = true;
             Item.noMelee = true;

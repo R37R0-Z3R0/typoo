@@ -18,12 +18,12 @@ namespace Pelolelo.Projectiles.Melee
             Projectile.friendly = true;
             Projectile.hostile = false;
             Projectile.DamageType = DamageClass.Melee;
-            Projectile.penetrate = -1;
+            Projectile.penetrate = 1;
             Projectile.timeLeft = 40;
             Projectile.tileCollide = false;
             Projectile.ignoreWater = true;
             Projectile.usesLocalNPCImmunity = true;
-            Projectile.localNPCHitCooldown = 13;
+            Projectile.localNPCHitCooldown = -1;
             Projectile.aiStyle = -1;
         }
 

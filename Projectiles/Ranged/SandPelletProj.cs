@@ -17,7 +17,7 @@ namespace Pelolelo.Projectiles.Ranged
             Projectile.friendly = true;
             Projectile.hostile = false;
             Projectile.DamageType = DamageClass.Ranged;
-            Projectile.penetrate = 3;
+            Projectile.penetrate = 1;
             Projectile.timeLeft = 240;
             Projectile.tileCollide = true;
             Projectile.aiStyle = -1;

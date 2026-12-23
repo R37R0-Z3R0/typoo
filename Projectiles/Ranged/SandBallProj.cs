@@ -5,7 +5,7 @@ using Terraria.ModLoader;
 
 namespace Pelolelo.Projectiles.Ranged
 {
-    // Bola de areia arremessada. Cai devagar e quica ate 3 vezes.
+    // Bola de areia arremessada. Cai devagar e quica nos blocos ate 3 vezes.
     public class SandBallProj : ModProjectile
     {
         public override string Texture => "Pelolelo/Assets/Items/Weapons/Ranged/SandBall";
@@ -17,7 +17,7 @@ namespace Pelolelo.Projectiles.Ranged
             Projectile.friendly = true;
             Projectile.hostile = false;
             Projectile.DamageType = DamageClass.Ranged;
-            Projectile.penetrate = 4;
+            Projectile.penetrate = 1;
             Projectile.timeLeft = 300;
             Projectile.tileCollide = true;
             Projectile.aiStyle = -1;

@@ -5,7 +5,7 @@ using Terraria.ModLoader;
 
 namespace Pelolelo.Projectiles.Ranged
 {
-    // Bolha de salmoura do Brine Blaster. Passa por ate 2 inimigos.
+    // Bolha de salmoura do Brine Blaster. Acerta um inimigo e some.
     public class BrineShot : ModProjectile
     {
         public override string Texture => "Pelolelo/Assets/Projectiles/Ranged/BrineShot";
@@ -17,7 +17,7 @@ namespace Pelolelo.Projectiles.Ranged
             Projectile.friendly = true;
             Projectile.hostile = false;
             Projectile.DamageType = DamageClass.Ranged;
-            Projectile.penetrate = 2;
+            Projectile.penetrate = 1;
             Projectile.timeLeft = 150;
             Projectile.tileCollide = true;
             Projectile.aiStyle = -1;

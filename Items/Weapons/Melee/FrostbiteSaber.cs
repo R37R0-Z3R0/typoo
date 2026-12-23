@@ -12,12 +12,12 @@ namespace Pelolelo.Items.Weapons.Melee
 
         public override void SetDefaults()
         {
-            Item.damage = 26;
+            Item.damage = 22;
             Item.DamageType = DamageClass.Melee;
             Item.width = 40;
             Item.height = 40;
-            Item.useTime = 26;
-            Item.useAnimation = 26;
+            Item.useTime = 28;
+            Item.useAnimation = 28;
             Item.useStyle = ItemUseStyleID.Swing;
             Item.knockBack = 6f;
             Item.UseSound = SoundID.Item1;
@@ -29,11 +29,11 @@ namespace Pelolelo.Items.Weapons.Melee
 
         public override void OnHitNPC(Player player, NPC target, NPC.HitInfo hit, int damageDone)
         {
-            target.AddBuff(BuffID.Frostburn, 180);
+            target.AddBuff(BuffID.Frostburn, 120);
 
             if (Main.rand.NextBool(4))
             {
-                target.AddBuff(BuffID.Slow, 120);
+                target.AddBuff(BuffID.Slow, 90);
             }
         }
 

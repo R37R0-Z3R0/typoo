@@ -19,8 +19,8 @@ namespace Pelolelo.Items.Weapons.Ranged
             Item.DamageType = DamageClass.Ranged;
             Item.width = 28;
             Item.height = 36;
-            Item.useTime = 24;
-            Item.useAnimation = 24;
+            Item.useTime = 32;
+            Item.useAnimation = 34;
             Item.useStyle = ItemUseStyleID.Shoot;
             Item.noMelee = true;
             Item.useAmmo = AmmoID.Arrow;
@@ -44,7 +44,7 @@ namespace Pelolelo.Items.Weapons.Ranged
         {
             Projectile.NewProjectile(source, position, velocity, type, damage, knockback, player.whoAmI);
 
-            if (Main.rand.NextFloat() < 0.35f)
+            if (Main.rand.NextFloat() < 0.25f)
             {
                 Vector2 pelletVelocity = velocity.RotatedByRandom(0.12f) * 0.9f;
 
@@ -53,7 +53,7 @@ namespace Pelolelo.Items.Weapons.Ranged
                     position,
                     pelletVelocity,
                     ModContent.ProjectileType<SandPelletProj>(),
-                    System.Math.Max(1, damage * 3 / 5),
+                    System.Math.Max(1, damage / 2),
                     knockback * 0.5f,
                     player.whoAmI);
             }

@@ -15,12 +15,12 @@ namespace Pelolelo.Items.Weapons.Ranged
 
         public override void SetDefaults()
         {
-            Item.damage = 15;
+            Item.damage = 11;
             Item.DamageType = DamageClass.Ranged;
             Item.width = 36;
             Item.height = 24;
-            Item.useTime = 14;
-            Item.useAnimation = 16;
+            Item.useTime = 24;
+            Item.useAnimation = 26;
             Item.useStyle = ItemUseStyleID.Shoot;
             Item.noMelee = true;
             Item.shoot = ModContent.ProjectileType<BrineShot>();

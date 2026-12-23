@@ -15,7 +15,7 @@ namespace Pelolelo.Items.Weapons.Melee
         {
             Item.CloneDefaults(ItemID.WoodYoyo);
 
-            Item.damage = 16;
+            Item.damage = 15;
             Item.DamageType = DamageClass.Melee;
             Item.width = 24;
             Item.height = 24;

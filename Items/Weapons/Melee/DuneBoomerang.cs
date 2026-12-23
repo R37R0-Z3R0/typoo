@@ -13,12 +13,12 @@ namespace Pelolelo.Items.Weapons.Melee
 
         public override void SetDefaults()
         {
-            Item.damage = 18;
+            Item.damage = 16;
             Item.DamageType = DamageClass.Melee;
             Item.width = 28;
             Item.height = 28;
-            Item.useTime = 18;
-            Item.useAnimation = 18;
+            Item.useTime = 22;
+            Item.useAnimation = 22;
             Item.useStyle = ItemUseStyleID.Shoot;
             Item.noUseGraphic = true;
             Item.noMelee = true;
