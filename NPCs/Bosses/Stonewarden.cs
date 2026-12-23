@@ -13,18 +13,18 @@ using Terraria.ModLoader;
 namespace Pelolelo.NPCs.Bosses
 {
     // Warden da caverna. Servo e tranca da runa de Saxum.
-    // Identidade: massa geologica. Nao atira pedras: muda a arena e usa o
-    // proprio peso.
+    // Identidade: massa geologica. Muda a arena, usa o proprio peso e
+    // arremessa rochedos para atingir quem esta no alto.
     //   1. Impacto Profundo: golpeia o chao e ondas correm pela superficie.
-    //   2. Deslocamento Geologico: placas se soltam, caem em pontos marcados
-    //      e voltam para o corpo.
+    //   2. Arremesso de Rochas: pega pedras soltas e joga para cima; elas
+    //      sobem e caem em cima do jogador, no chao ou no ar.
     //   3. Ruptura: o chao levanta pilares de pedra que atrapalham o movimento.
     //   4. Compressao: recolhe as placas, fica protegido e solta uma explosao.
     // Uma fase so.
     public class Stonewarden : VirelithBoss
     {
         private const int AttackImpact = 1;
-        private const int AttackPlates = 2;
+        private const int AttackRockToss = 2;
         private const int AttackRupture = 3;
         private const int AttackCompression = 4;
 
@@ -85,8 +85,8 @@ namespace Pelolelo.NPCs.Bosses
                     UpdateImpact(player);
                     break;
 
-                case AttackPlates:
-                    UpdatePlates(player);
+                case AttackRockToss:
+                    UpdateRockToss(player);
                     break;
 
                 case AttackRupture:
@@ -137,7 +137,7 @@ namespace Pelolelo.NPCs.Bosses
             Attack = next == 0
                 ? AttackImpact
                 : next == 1
-                    ? AttackPlates
+                    ? AttackRockToss
                     : next == 2
                         ? AttackRupture
                         : AttackCompression;
@@ -201,88 +201,107 @@ namespace Pelolelo.NPCs.Bosses
         }
 
         // ------------------------------------------------------------------
-        // Poder 2: Deslocamento Geologico (placas caem em pontos marcados)
+        // Poder 2: Arremesso de Rochas (pega pedras e joga para cima)
         // ------------------------------------------------------------------
 
-        private void UpdatePlates(Player player)
-        {
-            const int windup = 24;
+        private const int TossWindup = 34;
+        private const int TossCount = 5;
+        private const int TossInterval = 7;
 
+        private void UpdateRockToss(Player player)
+        {
             AttackTimer += 1f;
-            NPC.velocity.X *= 0.75f;
+            NPC.velocity.X *= 0.72f;
+
+            float facing = player.Center.X >= NPC.Center.X ? 1f : -1f;
+            Vector2 hands = NPC.Center + new Vector2(facing * 46f, -24f);
 
             if (AttackTimer == 1f)
             {
                 SoundEngine.PlaySound(SoundID.Item14, NPC.Center);
             }
 
-            if (AttackTimer <= windup)
+            if (AttackTimer <= TossWindup)
             {
-                // Placas se soltando do corpo.
+                // Pega pedras soltas: cascalho e poeira puxados para as maos.
                 for (int i = 0; i < 2; i++)
                 {
-                    float angle = ScratchA * 0.4f + i * MathHelper.Pi + Main.rand.NextFloat(-0.4f, 0.4f);
-                    Vector2 pos = NPC.Center + new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle) * 0.7f) * 58f;
-                    SpawnDustAt(pos);
+                    float angle = Main.rand.NextFloat(MathHelper.TwoPi);
+                    Vector2 spawn = hands + new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle) * 0.6f) * Main.rand.NextFloat(70f, 120f);
+                    Vector2 dir = (hands - spawn).SafeNormalize(new Vector2(-facing, 0f));
+                    Dust dust = Dust.NewDustDirect(spawn, 4, 4, DustID.Stone, 0f, 0f, 120, default, 1.4f);
+                    dust.velocity = dir * Main.rand.NextFloat(4f, 7f);
+                    dust.noGravity = true;
                 }
 
-                ScratchA += 1f;
+                // Brilho acumulando na mao.
+                if (AttackTimer % 4f == 0f)
+                {
+                    SpawnDustAt(hands + Main.rand.NextVector2Circular(12f, 12f));
+                }
+
                 return;
             }
 
-            if (AttackTimer == windup + 1f)
+            int throwTick = (int)AttackTimer - TossWindup - 1;
+
+            if (throwTick < TossCount * TossInterval && throwTick % TossInterval == 0)
             {
-                ScratchA = 0f;
-                SpawnPlateField(player);
+                // Arremessa: a mao sobe e a pedra sai voando para cima.
+                SpawnTossDust(hands, facing);
+                SoundEngine.PlaySound(SoundID.Item1, NPC.Center);
+                SpawnHeavedRock(player, throwTick / TossInterval, facing, hands);
             }
 
-            if (AttackTimer >= 126f)
+            if (AttackTimer >= TossWindup + TossCount * TossInterval + 26f)
             {
                 BackToChase();
             }
         }
 
-        private void SpawnPlateField(Player player)
+        private void SpawnTossDust(Vector2 hands, float facing)
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                Vector2 dir = new Vector2(facing * Main.rand.NextFloat(-0.9f, 0.4f), -1f).SafeNormalize(-Vector2.UnitY);
+                Dust dust = Dust.NewDustDirect(hands, 4, 4, DustID.Stone, 0f, 0f, 110, default, 1.5f);
+                dust.velocity = dir * Main.rand.NextFloat(4f, 8f);
+                dust.noGravity = true;
+            }
+        }
+
+        private void SpawnHeavedRock(Player player, int index, float facing, Vector2 hands)
         {
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
                 return;
             }
 
-            int playerTileX = (int)(player.Center.X / 16f);
-            int playerTileY = (int)(player.Bottom.Y / 16f);
-            int[] offsets = { -20, -10, 0, 10, 20 };
-            int type = ModContent.ProjectileType<GeologyPlate>();
+            const float gravity = HeavedRock.Gravity;
+            float flight = 74f + index * 5f;
+            float[] offsets = { 0f, -36f, 36f, -18f, 18f };
 
-            for (int i = 0; i < offsets.Length; i++)
-            {
-                int tileX = playerTileX + offsets[i] + Main.rand.Next(-1, 2);
+            // Mira onde o jogador deve estar quando a pedra cair.
+            Vector2 predicted = player.Center + player.velocity * (flight * 0.6f);
+            float targetX = predicted.X + offsets[index % offsets.Length];
+            targetX = MathHelper.Clamp(targetX, player.Center.X - 260f, player.Center.X + 260f);
+            targetX = MathHelper.Clamp(targetX, NPC.Center.X - 640f, NPC.Center.X + 640f);
+            float targetY = MathHelper.Clamp(predicted.Y, player.Center.Y - 140f, player.Center.Y + 140f);
+            targetY = MathHelper.Clamp(targetY, NPC.Center.Y - 760f, NPC.Bottom.Y + 10f);
 
-                if (tileX < 20 || tileX > Main.maxTilesX - 21)
-                {
-                    continue;
-                }
+            Vector2 target = new Vector2(targetX, targetY);
+            Vector2 velocity = new Vector2(
+                (target.X - hands.X) / flight,
+                (target.Y - hands.Y - 0.5f * gravity * flight * (flight + 1f)) / flight);
 
-                int tileY = FindFloorTileY(tileX, playerTileY);
-
-                if (tileY < 0)
-                {
-                    continue;
-                }
-
-                Vector2 landing = new Vector2(tileX * 16f + 8f - 17f, tileY * 16f - 34f);
-
-                Projectile.NewProjectile(
-                    NPC.GetSource_FromAI(),
-                    landing,
-                    Vector2.Zero,
-                    type,
-                    20,
-                    3f,
-                    ai0: 24f + i * 6f,
-                    ai1: NPC.whoAmI
-                );
-            }
+            Projectile.NewProjectile(
+                NPC.GetSource_FromAI(),
+                hands,
+                velocity,
+                ModContent.ProjectileType<HeavedRock>(),
+                22,
+                5f
+            );
         }
 
         // ------------------------------------------------------------------
