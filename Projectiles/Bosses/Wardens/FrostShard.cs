@@ -5,8 +5,9 @@ using Terraria.ModLoader;
 
 namespace Pelolelo.Projectiles.Bosses.Wardens
 {
-    // Bola de gelo que o Frostwarden cospe de longe. Voa pelo ar, atravessa
-    // paredes, segue o jogador de leve e deixa lento quem acerta.
+    // Fragmento de gelo do Frostwarden (Ruptura dos Chifres). Voa pelo ar,
+    // atravessa paredes e deixa lento quem acerta. Com ai[0] = 1 nao persegue:
+    // segue a direcao fixa do disparo.
     public class FrostShard : ModProjectile
     {
         public override string Texture =>
@@ -30,7 +31,7 @@ namespace Pelolelo.Projectiles.Bosses.Wardens
         {
             Projectile.localAI[0] += 1f;
 
-            if (Projectile.localAI[0] > 14f)
+            if (Projectile.ai[0] < 0.5f && Projectile.localAI[0] > 14f)
             {
                 Player target = null;
                 float best = float.MaxValue;
