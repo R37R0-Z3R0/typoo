@@ -48,7 +48,7 @@ namespace Pelolelo.NPCs.Enemies
 
             NPC.ai[0] += 1f;
 
-            Vector2 tm = player.Center - NPC.Center;
+            Vector2 to = player.Center - NPC.Center;
             float speed = 2.4f;
 
             // Avanco curto: acelera por um instante se houver caminho livre.
