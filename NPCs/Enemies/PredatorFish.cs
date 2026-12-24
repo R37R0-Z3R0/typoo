@@ -11,7 +11,7 @@ namespace Pelolelo.NPCs.Enemies
     {
         public override void SetDefaults()
         {
-            SetStats(30, 16, 20, 4, 70, 0.4f, 160f);
+            SetStats(30, 16, 16, 2, 60, 0.4f, 160f);
             DustType = DustID.Water;
             NPC.HitSound = SoundID.NPCHit1;
             NPC.DeathSound = SoundID.NPCDeath1;
@@ -47,22 +47,24 @@ namespace Pelolelo.NPCs.Enemies
                 return;
             }
 
+            // Fora da agua, so cai e se debate.
+            if (!NPC.wet)
+            {
+                NPC.velocity.X *= 0.95f;
+                NPC.velocity.Y += 0.3f;
+                return;
+            }
+
             if (NPC.ai[1] <= 0f && NPC.ai[0] % 80f == 0f)
             {
                 // Investida curta.
                 NPC.ai[1] = 26f;
             }
 
-            float speed = NPC.ai[1] > 0f ? 9f : 3.4f;
+            float speed = NPC.ai[1] > 0f ? 4.2f : 2.4f;
             Vector2 desired = (player.Center - NPC.Center).SafeNormalize(Vector2.UnitX) * speed;
             NPC.velocity = Vector2.Lerp(NPC.velocity, desired, 0.12f);
             NPC.spriteDirection = NPC.velocity.X > 0f ? 1 : -1;
-
-            // Fora da agua, cai e se debate.
-            if (!NPC.wet)
-            {
-                NPC.velocity.Y += 0.3f;
-            }
         }
     }
 }
