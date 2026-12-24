@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using Pelolelo.Common.GlobalNPCs;
 using Pelolelo.Items.Materials;
 using Pelolelo.Systems;
 using Terraria;
@@ -94,6 +95,12 @@ namespace Pelolelo.NPCs.Enemies
         public override void OnKill()
         {
             if (Main.netMode == NetmodeID.MultiplayerClient)
+            {
+                return;
+            }
+
+            // Eco dos Mortos nao solta item.
+            if (EchoGlobalNPC.Check(NPC))
             {
                 return;
             }

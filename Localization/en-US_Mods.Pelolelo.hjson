@@ -355,6 +355,31 @@ NPCs: {
 	ThornStalker.DisplayName: Thorn Stalker
 	FrostWisp.DisplayName: Frost Wisp
 	StoneGrub.DisplayName: Stone Grub
+	DesertZombie.DisplayName: Desert Zombie
+	StoneSpider.DisplayName: Stone Spider
+	RootSnake.DisplayName: Root Snake
+	LeafHorse.DisplayName: Leaf Horse
+	FireHorse.DisplayName: Fire Horse
+	PolarBear.DisplayName: Polar Bear
+	SnowTrap.DisplayName: Snow Trap
+	JungleZombie.DisplayName: Jungle Zombie
+	HungryMoth.DisplayName: Hungry Moth
+	MossSlug.DisplayName: Moss Slug
+	SandScorpion.DisplayName: Sand Scorpion
+	YoungVulture.DisplayName: Young Vulture
+	SandLizard.DisplayName: Sand Lizard
+	FrozenHare.DisplayName: Frozen Hare
+	SnowOwl.DisplayName: Snow Owl
+	IceSpider.DisplayName: Ice Spider
+	CarnivorousFrog.DisplayName: Carnivorous Frog
+	PoisonFrog.DisplayName: Poison Frog
+	BlindBat.DisplayName: Blind Bat
+	OreMimic.DisplayName: Ore Mimic
+	CaveCrab.DisplayName: Cave Crab
+	VolcanicScorpion.DisplayName: Volcanic Scorpion
+	PredatorFish.DisplayName: Predator Fish
+	RockCrab.DisplayName: Rock Crab
+	CoastalEel.DisplayName: Coastal Eel
 }
 
 Projectiles: {
