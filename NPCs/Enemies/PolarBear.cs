@@ -11,7 +11,7 @@ namespace Pelolelo.NPCs.Enemies
     {
         public override void SetDefaults()
         {
-            SetStats(40, 36, 32, 12, 320, 0.15f, 450f);
+            SetStats(40, 36, 24, 8, 160, 0.15f, 450f);
             DustType = DustID.Snow;
             NPC.HitSound = SoundID.NPCHit1;
             NPC.DeathSound = SoundID.NPCDeath1;
@@ -44,7 +44,7 @@ namespace Pelolelo.NPCs.Enemies
 
             if (NPC.velocity.Y == 0f && (NPC.collideX || (NPC.ai[0] += 1f) % 110f == 0f))
             {
-                NPC.velocity.Y = -5.2f;
+                NPC.velocity.Y = -4.8f;
             }
         }
 

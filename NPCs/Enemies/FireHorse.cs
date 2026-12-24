@@ -11,7 +11,7 @@ namespace Pelolelo.NPCs.Enemies
     {
         public override void SetDefaults()
         {
-            SetStats(44, 40, 34, 10, 400, 0.2f, 500f);
+            SetStats(44, 40, 24, 6, 170, 0.2f, 500f);
             DustType = DustID.Torch;
             NPC.HitSound = SoundID.NPCHit1;
             NPC.DeathSound = SoundID.NPCDeath1;
@@ -40,12 +40,12 @@ namespace Pelolelo.NPCs.Enemies
                 return;
             }
 
-            WalkGround(player, 2.4f, 0.08f);
+            WalkGround(player, 2.1f, 0.07f);
             NPC.ai[0] += 1f;
 
             if (NPC.velocity.Y == 0f && (NPC.collideX || NPC.ai[0] % 90f == 0f))
             {
-                NPC.velocity.Y = -5.4f;
+                NPC.velocity.Y = -5f;
             }
 
             // Segura o cavalo na superficie da lava em vez de afundar.

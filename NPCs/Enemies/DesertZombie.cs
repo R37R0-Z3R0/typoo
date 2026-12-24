@@ -10,7 +10,7 @@ namespace Pelolelo.NPCs.Enemies
     {
         public override void SetDefaults()
         {
-            SetStats(26, 42, 16, 4, 85, 0.5f, 100f);
+            SetStats(26, 42, 14, 2, 55, 0.5f, 100f);
             DustType = DustID.Sand;
             NPC.HitSound = SoundID.NPCHit1;
             NPC.DeathSound = SoundID.NPCDeath1;
@@ -39,7 +39,7 @@ namespace Pelolelo.NPCs.Enemies
                 return;
             }
 
-            ZombieWalk(player, 2.1f);
+            ZombieWalk(player, 1.9f);
         }
     }
 }
