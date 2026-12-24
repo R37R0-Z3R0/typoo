@@ -11,12 +11,12 @@ namespace Pelolelo.NPCs.Enemies
     {
         public override void SetDefaults()
         {
-            SetStats(32, 14, 40, 6, 50, 0.2f, 200f);
+            SetStats(32, 14, 26, 2, 60, 0.2f, 200f);
             DustType = DustID.Snow;
             NPC.HitSound = SoundID.NPCHit5;
             NPC.DeathSound = SoundID.NPCDeath7;
-            NPC.noGravity = true;
-            NPC.noTileCollide = true;
+            NPC.noGravity = false;
+            NPC.noTileCollide = false;
             NPC.ShowNameOnHover = false;
         }
 
@@ -41,7 +41,7 @@ namespace Pelolelo.NPCs.Enemies
             if (NPC.ai[0] == 0f)
             {
                 NPC.damage = 0;
-                NPC.velocity = Microsoft.Xna.Framework.Vector2.Zero;
+                NPC.velocity.X = 0f;
                 NPC.ShowNameOnHover = false;
 
                 if (player.active && !player.dead && PlayerOnTop(player))
@@ -61,7 +61,7 @@ namespace Pelolelo.NPCs.Enemies
 
                 if (NPC.ai[1] <= 0f)
                 {
-                    NPC.velocity = Microsoft.Xna.Framework.Vector2.Zero;
+                    NPC.velocity.X = 0f;
                     NPC.ai[0] = 2f;
                     NPC.ai[1] = 70f;
                     NPC.damage = 40;

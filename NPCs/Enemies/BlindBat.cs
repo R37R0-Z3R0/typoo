@@ -11,12 +11,12 @@ namespace Pelolelo.NPCs.Enemies
     {
         public override void SetDefaults()
         {
-            SetStats(20, 16, 16, 2, 40, 0.6f, 100f);
+            SetStats(20, 16, 12, 1, 30, 0.6f, 90f);
             DustType = DustID.Smoke;
             NPC.HitSound = SoundID.NPCHit1;
             NPC.DeathSound = SoundID.NPCDeath4;
             NPC.noGravity = true;
-            NPC.noTileCollide = true;
+            NPC.noTileCollide = false;
         }
 
         public override float SpawnChance(NPCSpawnInfo spawnInfo)
@@ -35,20 +35,31 @@ namespace Pelolelo.NPCs.Enemies
             Player player = Main.player[NPC.target];
 
             // So um empurrao leve na direcao do jogador; o resto e aleatorio.
-            if (player.active && !player.dead && Main.rand.NextBool(40))
+            if (player.active && !player.dead && Main.rand.NextBool(45))
             {
                 Vector2 to = player.Center - NPC.Center;
-                NPC.velocity += to.SafeNormalize(Vector2.Zero) * 1.4f;
+                NPC.velocity += to.SafeNormalize(Vector2.Zero) * 0.8f;
             }
 
             if (Main.rand.NextBool(10))
             {
-                NPC.velocity += new Vector2(Main.rand.NextFloat(-0.9f, 0.9f), Main.rand.NextFloat(-0.9f, 0.9f));
+                NPC.velocity += new Vector2(Main.rand.NextFloat(-0.7f, 0.7f), Main.rand.NextFloat(-0.7f, 0.7f));
             }
 
-            if (NPC.velocity.Length() > 4.2f)
+            if (NPC.velocity.Length() > 3.2f)
             {
-                NPC.velocity = NPC.velocity.SafeNormalize(Vector2.Zero) * 4.2f;
+                NPC.velocity = NPC.velocity.SafeNormalize(Vector2.Zero) * 3.2f;
+            }
+
+            // Nao atravessa chao nem parede: quica quando bate.
+            if (NPC.collideX)
+            {
+                NPC.velocity.X = -NPC.oldVelocity.X * 0.7f;
+            }
+
+            if (NPC.collideY)
+            {
+                NPC.velocity.Y = -System.Math.Max(1.2f, System.Math.Abs(NPC.oldVelocity.Y) * 0.7f);
             }
 
             NPC.spriteDirection = NPC.velocity.X > 0f ? 1 : -1;

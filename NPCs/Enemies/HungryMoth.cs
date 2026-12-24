@@ -11,12 +11,12 @@ namespace Pelolelo.NPCs.Enemies
     {
         public override void SetDefaults()
         {
-            SetStats(24, 20, 16, 2, 70, 0.4f, 150f);
+            SetStats(24, 20, 14, 2, 55, 0.4f, 150f);
             DustType = DustID.Smoke;
             NPC.HitSound = SoundID.NPCHit1;
             NPC.DeathSound = SoundID.NPCDeath4;
             NPC.noGravity = true;
-            NPC.noTileCollide = true;
+            NPC.noTileCollide = false;
         }
 
         public override float SpawnChance(NPCSpawnInfo spawnInfo)
@@ -48,17 +48,19 @@ namespace Pelolelo.NPCs.Enemies
 
             NPC.ai[0] += 1f;
 
-            Vector2 to = player.Center - NPC.Center;
-            Vector2 desired = to.SafeNormalize(Vector2.UnitX) * 2.8f;
+            Vector2 tm = player.Center - NPC.Center;
+            float speed = 2.4f;
+
+            // Avanco curto: acelera por um instante se houver caminho livre.
+            if (NPC.ai[0] % 130f < 20f && to.Length() < 320f && Collision.CanHitLine(NPC.Center, 1, 1, player.Center, 1, 1))
+            {
+                speed = 4.2f;
+            }
+
+            Vector2 desired = to.SafeNormalize(Vector2.UnitX) * speed;
             desired.Y += (float)System.Math.Sin(Main.GlobalTimeWrappedHourly * 3f + NPC.whoAmI) * 0.8f;
 
-            NPC.velocity = Vector2.Lerp(NPC.velocity, desired, 0.05f);
-
-            // Avanco curto na direcao do jogador.
-            if (NPC.ai[0] % 110f == 0f && to.Length() < 420f)
-            {
-                NPC.velocity = to.SafeNormalize(Vector2.UnitX) * 8f;
-            }
+            FlyMove(desired, 0.06f);
         }
     }
 }

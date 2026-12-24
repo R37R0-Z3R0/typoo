@@ -12,12 +12,12 @@ namespace Pelolelo.NPCs.Enemies
     {
         public override void SetDefaults()
         {
-            SetStats(28, 26, 22, 4, 90, 0.4f, 220f);
+            SetStats(28, 26, 18, 2, 70, 0.4f, 220f);
             DustType = DustID.Snow;
             NPC.HitSound = SoundID.NPCHit1;
             NPC.DeathSound = SoundID.NPCDeath1;
             NPC.noGravity = true;
-            NPC.noTileCollide = true;
+            NPC.noTileCollide = false;
         }
 
         public override float SpawnChance(NPCSpawnInfo spawnInfo)
@@ -52,14 +52,14 @@ namespace Pelolelo.NPCs.Enemies
             {
                 // Espera planando acima do jogador.
                 Vector2 target = player.Center + new Vector2(-NPC.direction * 60f, -210f);
-                Vector2 desired = (target - NPC.Center).SafeNormalize(Vector2.UnitX) * 4f;
-                NPC.velocity = Vector2.Lerp(NPC.velocity, desired, 0.06f);
+                Vector2 desired = (target - NPC.Center).SafeNormalize(Vector2.UnitX) * 3f;
+                FlyMove(desired, 0.06f);
             }
             else if (NPC.ai[1] < 135f)
             {
                 // Mergulha.
-                Vector2 desired = (player.Center - NPC.Center).SafeNormalize(Vector2.UnitX) * 9f;
-                NPC.velocity = Vector2.Lerp(NPC.velocity, desired, 0.1f);
+                Vector2 desired = (player.Center - NPC.Center).SafeNormalize(Vector2.UnitX) * 5f;
+                FlyMove(desired, 0.1f);
             }
             else
             {

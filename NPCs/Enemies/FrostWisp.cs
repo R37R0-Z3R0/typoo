@@ -24,12 +24,12 @@ namespace Pelolelo.NPCs.Enemies
             NPC.height = 24;
             NPC.damage = 12;
             NPC.defense = 2;
-            NPC.lifeMax = 60;
+            NPC.lifeMax = 50;
             NPC.knockBackResist = 0.3f;
             NPC.value = 100f;
             NPC.aiStyle = -1;
             NPC.noGravity = true;
-            NPC.noTileCollide = true;
+            NPC.noTileCollide = false;
             NPC.HitSound = SoundID.NPCHit5;
             NPC.DeathSound = SoundID.NPCDeath7;
         }
@@ -70,10 +70,31 @@ namespace Pelolelo.NPCs.Enemies
             NPC.spriteDirection = player.Center.X > NPC.Center.X ? 1 : -1;
 
             Vector2 to = player.Center - NPC.Center;
-            Vector2 desired = to.SafeNormalize(Vector2.UnitX) * 3.2f;
+            Vector2 desired = to.SafeNormalize(Vector2.UnitX) * 2.6f;
             desired.Y += (float)System.Math.Sin(Main.GlobalTimeWrappedHourly * 2.6f + NPC.whoAmI) * 0.7f;
 
+            // Nao atravessa chao nem parede: quica quando bate.
+            if (NPC.collideX)
+            {
+                desired.X = -desired.X;
+            }
+
+            if (NPC.collideY)
+            {
+                desired.Y = -desired.Y;
+            }
+
             NPC.velocity = Vector2.Lerp(NPC.velocity, desired, 0.05f);
+
+            if (NPC.collideX && NPC.velocity.X * NPC.oldVelocity.X > 0f)
+            {
+                NPC.velocity.X = -NPC.oldVelocity.X * 0.5f;
+            }
+
+            if (NPC.collideY && NPC.velocity.Y * NPC.oldVelocity.Y > 0f)
+            {
+                NPC.velocity.Y = -System.Math.Max(1.2f, System.Math.Abs(NPC.oldVelocity.Y) * 0.5f);
+            }
 
             if (Main.rand.NextBool(8))
             {
