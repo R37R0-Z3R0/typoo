@@ -4,6 +4,7 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Pelolelo.Common.GlobalNPCs;
 using Pelolelo.Items.Materials;
 
 namespace Pelolelo.NPCs.Enemies
@@ -290,6 +291,12 @@ namespace Pelolelo.NPCs.Enemies
         public override void OnKill()
         {
             if (Main.netMode == NetmodeID.MultiplayerClient)
+            {
+                return;
+            }
+
+            // Eco dos Mortos nao solta item.
+            if (EchoGlobalNPC.Check(NPC))
             {
                 return;
             }
