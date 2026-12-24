@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -20,6 +21,11 @@ namespace Pelolelo.Systems
         private const string LivingGroveKey = "LivingGroveDome";
         private const string LivingGroveXKey = "LivingGroveDomeX";
         private const string LivingGroveYKey = "LivingGroveDomeY";
+        private const string EchoBossTypesKey = "EchoBossTypes";
+
+        // Ecos dos Mortos: 1% de chance por criatura morta + 0,25% por chefe morto a primeira vez.
+        public const float EchoBaseChance = 0.01f;
+        public const float EchoBossBonus = 0.0025f;
 
         // Tamanho aproximado do bioma da Clareira Viva em volta do centro do domo.
         private const int LivingGroveHalfWidth = 86;
@@ -41,6 +47,11 @@ namespace Pelolelo.Systems
         public static bool DownedFrostwarden { get; private set; }
         public static bool DownedStonewarden { get; private set; }
 
+        // Tipos de chefe que ja morreram pelo menos uma vez neste mundo.
+        private static readonly HashSet<int> echoBossTypes = new HashSet<int>();
+
+        public static float EchoChance => EchoBaseChance + EchoBossBonus * echoBossTypes.Count;
+
         // Onde o domo da Clareira Viva nasceu ou foi summonado (coordenadas de tile).
         public static bool HasLivingGroveDome { get; private set; }
         public static Point LivingGroveCenter { get; private set; }
@@ -55,6 +66,7 @@ namespace Pelolelo.Systems
             DownedThornwarden = false;
             DownedFrostwarden = false;
             DownedStonewarden = false;
+            echoBossTypes.Clear();
             HasLivingGroveDome = false;
             LivingGroveCenter = Point.Zero;
         }
@@ -68,6 +80,11 @@ namespace Pelolelo.Systems
             if (DownedThornwarden) tag[DownedThornwardenKey] = true;
             if (DownedFrostwarden) tag[DownedFrostwardenKey] = true;
             if (DownedStonewarden) tag[DownedStonewardenKey] = true;
+
+            if (echoBossTypes.Count > 0)
+            {
+                tag[EchoBossTypesKey] = new List<int>(echoBossTypes);
+            }
 
             if (HasLivingGroveDome)
             {
@@ -85,6 +102,16 @@ namespace Pelolelo.Systems
             DownedThornwarden = tag.ContainsKey(DownedThornwardenKey);
             DownedFrostwarden = tag.ContainsKey(DownedFrostwardenKey);
             DownedStonewarden = tag.ContainsKey(DownedStonewardenKey);
+            echoBossTypes.Clear();
+
+            if (tag.ContainsKey(EchoBossTypesKey))
+            {
+                foreach (int npcType in tag.GetList<int>(EchoBossTypesKey))
+                {
+                    echoBossTypes.Add(npcType);
+                }
+            }
+
             HasLivingGroveDome = tag.ContainsKey(LivingGroveKey);
 
             if (HasLivingGroveDome)
@@ -108,6 +135,7 @@ namespace Pelolelo.Systems
             writer.Write(DownedThornwarden);
             writer.Write(DownedFrostwarden);
             writer.Write(DownedStonewarden);
+            writer.Write(echoBossTypes.Count);
             writer.Write(HasLivingGroveDome);
             writer.Write(LivingGroveCenter.X);
             writer.Write(LivingGroveCenter.Y);
@@ -121,6 +149,7 @@ namespace Pelolelo.Systems
             DownedThornwarden = reader.ReadBoolean();
             DownedFrostwarden = reader.ReadBoolean();
             DownedStonewarden = reader.ReadBoolean();
+            reader.ReadInt32();
             HasLivingGroveDome = reader.ReadBoolean();
             int centerX = reader.ReadInt32();
             int centerY = reader.ReadInt32();
@@ -157,6 +186,52 @@ namespace Pelolelo.Systems
         public static void MarkGrovewardenDefeated(Vector2 position)
         {
             MarkWardenDefeated(WardenGrove, position);
+        }
+
+        // A primeira morte de um chefe aumenta a chance dos Ecos dos Mortos e avisa no chat.
+        public static void MarkBossFirstKilled(int npcType, Vector2 position)
+        {
+            if (echoBossTypes.Contains(npcType))
+            {
+                return;
+            }
+
+            echoBossTypes.Add(npcType);
+
+            string text = "The echoes resonate louder and louder.";
+            Color color = new Color(196, 208, 255);
+
+            if (Main.netMode == NetmodeID.SinglePlayer)
+            {
+                Main.NewText(text, color.R, color.G, color.B);
+            }
+            else if (Main.netMode == NetmodeID.Server)
+            {
+                ChatHelper.BroadcastChatMessage(NetworkText.FromLiteral(text), color);
+                NetMessage.SendData(MessageID.WorldData);
+            }
+
+            if (Main.netMode == NetmodeID.Server)
+            {
+                return;
+            }
+
+            for (int i = 0; i < 30; i++)
+            {
+                Dust dust = Dust.NewDustDirect(
+                    position - new Vector2(30f, 30f),
+                    60,
+                    60,
+                    DustID.Smoke,
+                    Main.rand.NextFloat(-2.5f, 2.5f),
+                    Main.rand.NextFloat(-3.5f, 0.5f),
+                    120,
+                    default,
+                    1.4f
+                );
+
+                dust.noGravity = true;
+            }
         }
 
         // Cada Warden morto abre o bioma dele para os inimigos novos do pre-Hardmode.
