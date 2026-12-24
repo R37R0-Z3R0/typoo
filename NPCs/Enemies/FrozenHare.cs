@@ -12,7 +12,7 @@ namespace Pelolelo.NPCs.Enemies
     {
         public override void SetDefaults()
         {
-            SetStats(22, 22, 14, 3, 60, 0.5f, 150f);
+            SetStats(22, 22, 10, 2, 45, 0.5f, 150f);
             DustType = DustID.Snow;
             NPC.HitSound = SoundID.NPCHit1;
             NPC.DeathSound = SoundID.NPCDeath1;
@@ -62,16 +62,16 @@ namespace Pelolelo.NPCs.Enemies
             if (NPC.collideX)
             {
                 // Encurralada: pula na direcao do jogador para morder.
-                NPC.velocity = new Vector2(-away * 4.2f, -6.2f);
+                NPC.velocity = new Vector2(-away * 3.2f, -5.4f);
                 return;
             }
 
-            NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, away * 5.2f, 0.2f);
+            NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, away * 2.6f, 0.2f);
             NPC.ai[0] += 1f;
 
             if (NPC.ai[0] % 45f == 0f)
             {
-                NPC.velocity.Y = -4.6f;
+                NPC.velocity.Y = -4.2f;
             }
         }
     }

@@ -12,7 +12,7 @@ namespace Pelolelo.NPCs.Enemies
     {
         public override void SetDefaults()
         {
-            SetStats(30, 22, 22, 8, 90, 0.3f, 160f);
+            SetStats(30, 22, 16, 4, 65, 0.3f, 160f);
             DustType = DustID.Sand;
             NPC.HitSound = SoundID.NPCHit1;
             NPC.DeathSound = SoundID.NPCDeath1;
@@ -64,7 +64,7 @@ namespace Pelolelo.NPCs.Enemies
                     // Bote: sai da areia na direcao do jogador.
                     NPC.ai[1] = 40f;
                     FacePlayer(player);
-                    NPC.velocity = new Vector2(NPC.direction * 5.6f, -4.8f);
+                    NPC.velocity = new Vector2(NPC.direction * 3.6f, -4.4f);
                 }
                 else if (NPC.ai[0] % 90f == 0f)
                 {

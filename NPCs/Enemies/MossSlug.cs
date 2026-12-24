@@ -11,7 +11,7 @@ namespace Pelolelo.NPCs.Enemies
     {
         public override void SetDefaults()
         {
-            SetStats(36, 20, 16, 8, 180, 0.7f, 130f);
+            SetStats(36, 20, 12, 6, 100, 0.7f, 130f);
             DustType = DustID.Grass;
             NPC.HitSound = SoundID.NPCHit1;
             NPC.DeathSound = SoundID.NPCDeath1;

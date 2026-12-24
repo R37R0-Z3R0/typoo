@@ -12,7 +12,7 @@ namespace Pelolelo.NPCs.Enemies
     {
         public override void SetDefaults()
         {
-            SetStats(28, 16, 14, 4, 90, 0.4f, 200f);
+            SetStats(28, 16, 12, 2, 60, 0.4f, 200f);
             DustType = DustID.Sand;
             NPC.HitSound = SoundID.NPCHit1;
             NPC.DeathSound = SoundID.NPCDeath1;
@@ -54,12 +54,12 @@ namespace Pelolelo.NPCs.Enemies
             NPC.direction = away;
             NPC.spriteDirection = NPC.direction;
 
-            float speed = Math.Abs(dx) > 500f ? 1.6f : (NPC.ai[1] > 0f ? 8.2f : 5.0f);
+            float speed = Math.Abs(dx) > 500f ? 1.4f : (NPC.ai[1] > 0f ? 3.8f : 2.8f);
             NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, away * speed, 0.2f);
 
             if (NPC.velocity.Y == 0f && (NPC.collideX || NPC.ai[0] % 50f == 0f))
             {
-                NPC.velocity.Y = -5.2f;
+                NPC.velocity.Y = -4.6f;
             }
         }
 
