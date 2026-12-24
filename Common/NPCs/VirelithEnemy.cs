@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -57,6 +58,33 @@ namespace Pelolelo.Common.NPCs
         {
             FacePlayer(player);
             NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, NPC.direction * speed, accel);
+        }
+
+        // Voo simples: vai na direcao desejada, mas nao atravessa chao nem parede.
+        // Quando bate, quica e inverte o rumo naquele eixo.
+        protected void FlyMove(Vector2 desired, float steer)
+        {
+            if (NPC.collideX)
+            {
+                desired.X = Math.Abs(desired.X) * (NPC.oldVelocity.X <= 0f ? 1f : -1f);
+            }
+
+            if (NPC.collideY)
+            {
+                desired.Y = Math.Abs(desired.Y) * (NPC.oldVelocity.Y <= 0f ? 1f : -1f);
+            }
+
+            NPC.velocity = Vector2.Lerp(NPC.velocity, desired, steer);
+
+            if (NPC.collideX && NPC.velocity.X * NPC.oldVelocity.X > 0f)
+            {
+                NPC.velocity.X = -NPC.oldVelocity.X * 0.5f;
+            }
+
+            if (NPC.collideY && NPC.velocity.Y * NPC.oldVelocity.Y > 0f)
+            {
+                NPC.velocity.Y = -Math.Max(1.2f, Math.Abs(NPC.oldVelocity.Y) * 0.5f);
+            }
         }
 
         // Zumbi simples: anda e pula parede ou buraco de vez em quando.
