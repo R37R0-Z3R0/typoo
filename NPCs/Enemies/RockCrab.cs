@@ -10,7 +10,7 @@ namespace Pelolelo.NPCs.Enemies
     {
         public override void SetDefaults()
         {
-            SetStats(32, 22, 18, 16, 110, 0.3f, 180f);
+            SetStats(32, 22, 14, 10, 75, 0.3f, 180f);
             DustType = DustID.Stone;
             NPC.HitSound = SoundID.NPCHit7;
             NPC.DeathSound = SoundID.NPCDeath6;
@@ -48,7 +48,7 @@ namespace Pelolelo.NPCs.Enemies
                 if (NPC.ai[0] % 100f == 0f && System.Math.Abs(player.Center.X - NPC.Center.X) < 130f)
                 {
                     // Pinchada.
-                    NPC.velocity = new Microsoft.Xna.Framework.Vector2(NPC.direction * 4.6f, -3.4f);
+                    NPC.velocity = new Microsoft.Xna.Framework.Vector2(NPC.direction * 3.4f, -3.2f);
                 }
                 else if (NPC.collideX || NPC.ai[0] % 80f == 0f)
                 {

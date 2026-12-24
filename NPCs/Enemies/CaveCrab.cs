@@ -12,7 +12,7 @@ namespace Pelolelo.NPCs.Enemies
     {
         public override void SetDefaults()
         {
-            SetStats(28, 20, 18, 8, 90, 0.4f, 170f);
+            SetStats(28, 20, 14, 4, 70, 0.4f, 170f);
             DustType = DustID.Water;
             NPC.HitSound = SoundID.NPCHit1;
             NPC.DeathSound = SoundID.NPCDeath1;
@@ -60,7 +60,7 @@ namespace Pelolelo.NPCs.Enemies
                 {
                     NPC.ai[1] = 40f;
                     FacePlayer(player);
-                    NPC.velocity = new Vector2(NPC.direction * 4.8f, -3.6f);
+                    NPC.velocity = new Vector2(NPC.direction * 3.4f, -3.4f);
                 }
                 else if (NPC.ai[0] % 80f == 0f)
                 {

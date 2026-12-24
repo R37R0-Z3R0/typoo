@@ -12,7 +12,7 @@ namespace Pelolelo.NPCs.Enemies
     {
         public override void SetDefaults()
         {
-            SetStats(32, 24, 40, 12, 220, 0.3f, 320f);
+            SetStats(32, 24, 24, 8, 140, 0.3f, 320f);
             DustType = DustID.Torch;
             NPC.HitSound = SoundID.NPCHit7;
             NPC.DeathSound = SoundID.NPCDeath6;
@@ -49,7 +49,7 @@ namespace Pelolelo.NPCs.Enemies
                 {
                     // Bote lento e pesado.
                     FacePlayer(player);
-                    NPC.velocity = new Vector2(NPC.direction * 6.4f, -4.4f);
+                    NPC.velocity = new Vector2(NPC.direction * 4.2f, -4.2f);
                 }
                 else
                 {

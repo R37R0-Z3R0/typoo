@@ -12,7 +12,7 @@ namespace Pelolelo.NPCs.Enemies
     {
         public override void SetDefaults()
         {
-            SetStats(32, 24, 30, 10, 180, 0.2f, 400f);
+            SetStats(32, 24, 22, 6, 110, 0.2f, 400f);
             DustType = DustID.Stone;
             NPC.HitSound = SoundID.NPCHit7;
             NPC.DeathSound = SoundID.NPCDeath6;
@@ -50,7 +50,7 @@ namespace Pelolelo.NPCs.Enemies
                 {
                     NPC.ai[0] = 1f;
                     NPC.ShowNameOnHover = true;
-                    NPC.damage = 30;
+                    NPC.damage = 22;
                     NPC.ai[1] = 0f;
                     NPC.netUpdate = true;
                 }
@@ -69,7 +69,7 @@ namespace Pelolelo.NPCs.Enemies
 
             if (NPC.velocity.Y == 0f && (NPC.collideX || NPC.ai[1] % 45f == 0f))
             {
-                NPC.velocity = new Vector2(NPC.direction * 5.6f, -6.2f);
+                NPC.velocity = new Vector2(NPC.direction * 4.0f, -5.4f);
             }
         }
     }
