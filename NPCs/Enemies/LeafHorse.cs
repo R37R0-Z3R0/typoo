@@ -38,6 +38,15 @@ namespace Pelolelo.NPCs.Enemies
         private const float PeacefulSpeed = 2.2f;
         private const float AggroSpeed = 3.15f;
 
+        // Pulo do cavalo: chega a uns 3 a 4 blocos de altura.
+        private const float JumpSpeed = 6.2f;
+
+        // Porcentagens (0 a 100).
+        // Ao terminar a pausa, chance de virar pro outro lado antes de andar.
+        private const int TurnChancePercent = 40;
+        // Chance de a pausa ter olhadas pros lados (nas outras ele so olha pra frente).
+        private const int LookAroundPercent = 30;
+
         private int frameIndex;
         private bool aggressive;
 
@@ -50,6 +59,11 @@ namespace Pelolelo.NPCs.Enemies
         private bool lookAround;
         private int lookTimer;
         private int lookSide;
+
+        // Parede: pula uma vez para tentar passar; se nao passar, vira pro outro lado.
+        // O cooldown evita ficar virando de um lado pro outro muito rapido.
+        private bool wallJumped;
+        private int wallCooldown;
 
         public override void SetStaticDefaults()
         {
@@ -68,6 +82,8 @@ namespace Pelolelo.NPCs.Enemies
             lookAround = false;
             lookTimer = 0;
             lookSide = 1;
+            wallJumped = false;
+            wallCooldown = 0;
         }
 
         public override float SpawnChance(NPCSpawnInfo spawnInfo)
@@ -114,9 +130,16 @@ namespace Pelolelo.NPCs.Enemies
             WalkGround(player, AggroSpeed, 0.12f);
             NPC.ai[0] += 1f;
 
-            if (NPC.velocity.Y == 0f && (NPC.collideX || NPC.ai[0] % 110f == 0f))
+            if (wallCooldown > 0)
             {
-                NPC.velocity.Y = -5f;
+                wallCooldown--;
+            }
+
+            // Agressivo: pula parede e obstaculos com o pulo grande do cavalo.
+            if (NPC.velocity.Y == 0f && wallCooldown == 0 && (NPC.collideX || NPC.ai[0] % 110f == 0f))
+            {
+                NPC.velocity.Y = -JumpSpeed;
+                wallCooldown = 20;
             }
 
             if (Main.rand.NextBool(18))
@@ -130,6 +153,8 @@ namespace Pelolelo.NPCs.Enemies
             aggressive = true;
             resting = false;
             lookSide = 1;
+            wallJumped = false;
+            wallCooldown = 0;
             NPC.damage = AggroDamage;
 
             if (Main.netMode != NetmodeID.Server)
@@ -149,6 +174,11 @@ namespace Pelolelo.NPCs.Enemies
                 NPC.direction = Main.rand.NextBool() ? 1 : -1;
             }
 
+            if (wallCooldown > 0)
+            {
+                wallCooldown--;
+            }
+
             if (peaceTimer <= 0)
             {
                 resting = !resting;
@@ -158,19 +188,22 @@ namespace Pelolelo.NPCs.Enemies
                     // Pausa de tamanho variavel: de 1 s ate 1 min.
                     peaceTimer = RollRestTime();
                     // Na maioria das pausas ele so fica olhando pra frente.
-                    lookAround = Main.rand.NextBool(40);
+                    lookAround = Main.rand.Next(100) < LookAroundPercent;
                     lookSide = 1;
                     lookTimer = Main.rand.Next(40, 140);
                 }
                 else
                 {
-                    // Caminhada de tamanho variavel: de 0,5 s a 4,5 s.
+                    // Caminhada de tamanho variavel: de 0,5 s a 10 s.
                     peaceTimer = RollWalkTime();
-                    // As vezes vira antes de andar; as vezes segue no mesmo sentido.
-                    if (Main.rand.NextBool(35))
+
+                    // Ao terminar a pausa, as vezes vira pro outro lado antes de seguir.
+                    if (Main.rand.Next(100) < TurnChancePercent)
                     {
                         NPC.direction *= -1;
                     }
+
+                    wallJumped = false;
                 }
             }
 
@@ -193,7 +226,7 @@ namespace Pelolelo.NPCs.Enemies
                             lookSide = 1;
                             lookTimer = Main.rand.Next(50, 200);
                         }
-                        else if (Main.rand.NextBool(70))
+                        else if (Main.rand.Next(100) < 70)
                         {
                             // Da uma olhada pro outro lado.
                             lookSide = -1;
@@ -221,15 +254,31 @@ namespace Pelolelo.NPCs.Enemies
             NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, NPC.direction * PeacefulSpeed, 0.05f);
             NPC.ai[0] += 1f;
 
-            // Bateu numa parede: vira e pula.
-            if (NPC.collideX)
-            {
-                NPC.direction *= -1;
+            // Bateu numa parede andando pra frente.
+            bool hitWall = NPC.collideX && NPC.oldVelocity.X * NPC.direction > 0f;
 
-                if (NPC.velocity.Y == 0f)
+            if (hitWall && wallCooldown == 0 && NPC.velocity.Y == 0f)
+            {
+                if (!wallJumped)
                 {
-                    NPC.velocity.Y = -4.5f;
+                    // Primeiro tenta pular por cima da parede.
+                    NPC.velocity.Y = -JumpSpeed;
+                    NPC.velocity.X = NPC.direction * PeacefulSpeed;
+                    wallJumped = true;
+                    wallCooldown = 20;
                 }
+                else
+                {
+                    // A parede e alta demais: vira pro outro lado e segue o caminho.
+                    NPC.direction *= -1;
+                    NPC.velocity.X = NPC.direction * PeacefulSpeed;
+                    wallJumped = false;
+                    wallCooldown = 40;
+                }
+            }
+            else if (!hitWall && NPC.velocity.Y == 0f && wallCooldown == 0)
+            {
+                wallJumped = false;
             }
 
             if (Main.rand.NextBool(45))
@@ -261,9 +310,10 @@ namespace Pelolelo.NPCs.Enemies
             return Main.rand.Next(1800, 3600);      // 30 s a 60 s
         }
 
+        // Tempo andando: de 0,5 s a 10 s.
         private int RollWalkTime()
         {
-            return Main.rand.Next(30, 270);
+            return Main.rand.Next(30, 600);
         }
 
         // Solta uma folha de arvore do corpo do cavalo. Ela flutua ate o chao e some sozinha.
