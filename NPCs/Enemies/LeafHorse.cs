@@ -97,9 +97,11 @@ namespace Pelolelo.NPCs.Enemies
         {
             Texture2D texture = TextureAssets.Npc[NPC.type].Value;
             Rectangle frame = NPC.frame;
+            // O desenho do cavalo olha para a direita; o jogo desenha NPCs olhando para a esquerda.
+            // Por isso inverte o flip: spriteDirection 1 (direita) desenha normal.
             SpriteEffects effects = NPC.spriteDirection == 1
-                ? SpriteEffects.FlipHorizontally
-                : SpriteEffects.None;
+                ? SpriteEffects.None
+                : SpriteEffects.FlipHorizontally;
 
             // A base do quadro fica na base da hitbox, entao os pes do cavalo encostam no chao.
             Vector2 origin = new Vector2(frame.Width / 2f, frame.Height);
