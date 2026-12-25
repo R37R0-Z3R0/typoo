@@ -25,7 +25,10 @@ namespace Pelolelo.NPCs.Enemies
         private const int HitboxHeight = 44;
 
         // Vida alta, mas ainda balanceada para o inicio do jogo.
-        private const int MaxLife = 300;
+        private const int MaxLife = 200;
+
+        // Gore da folha da arvore normal (o mesmo das folhas que caem em dia de vento).
+        private const int LeafGore = 910;
 
         // Dano de contato so quando esta agressivo.
         private const int AggroDamage = 25;
@@ -56,7 +59,7 @@ namespace Pelolelo.NPCs.Enemies
 
             if (player.ZoneForest && player.ZoneOverworldHeight && Main.dayTime)
             {
-                return 0.03f;
+                return 0.06f;
             }
 
             return 0f;
@@ -68,6 +71,12 @@ namespace Pelolelo.NPCs.Enemies
             if (!aggressive && NPC.life < NPC.lifeMax)
             {
                 BecomeAggressive();
+            }
+
+            // De vez em quando solta uma folha que cai ate o chao.
+            if (Main.netMode != NetmodeID.Server && Main.rand.NextBool(55))
+            {
+                DropLeaf();
             }
 
             if (!aggressive)
@@ -140,6 +149,17 @@ namespace Pelolelo.NPCs.Enemies
             {
                 GrassDust();
             }
+        }
+
+        // Solta uma folha de arvore do corpo do cavalo. Ela flutua ate o chao e some sozinha.
+        private void DropLeaf()
+        {
+            Vector2 position = new Vector2(
+                NPC.position.X + Main.rand.NextFloat(NPC.width),
+                NPC.position.Y + Main.rand.NextFloat(NPC.height * 0.4f));
+            Vector2 velocity = new Vector2(Main.rand.NextFloat(-0.4f, 0.4f), Main.rand.NextFloat(-0.6f, 0f));
+
+            Gore.NewGore(NPC.GetSource_FromAI(), position, velocity, LeafGore, Main.rand.NextFloat(0.7f, 1.05f));
         }
 
         private void GrassDust()

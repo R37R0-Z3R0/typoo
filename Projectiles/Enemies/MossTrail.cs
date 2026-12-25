@@ -1,10 +1,12 @@
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace Pelolelo.Projectiles.Enemies
 {
-    // Rastro de gosma do Moss Slug. So visual: fica no chao e some devagar.
+    // Rastro de gosma do Moss Slug. Fica no chao e some devagar.
+    // Se o jogador pisar, deixa ele lento por um tempo e a gosma some mais rapido.
     public class MossTrail : ModProjectile
     {
         public override string Texture => "Pelolelo/Assets/Projectiles/Enemies/MossTrail";
@@ -23,9 +25,32 @@ namespace Pelolelo.Projectiles.Enemies
             Projectile.alpha = 90;
         }
 
+        private const int SlowTicks = 75;
+
         public override void AI()
         {
             Projectile.velocity = Vector2.Zero;
+
+            // Pisou na gosma: aplica lentidao e a gosma some logo em seguida.
+            for (int i = 0; i < Main.maxPlayers; i++)
+            {
+                Player player = Main.player[i];
+
+                if (!player.active || player.dead)
+                {
+                    continue;
+                }
+
+                if (Projectile.Hitbox.Intersects(player.Hitbox))
+                {
+                    player.AddBuff(BuffID.Slow, SlowTicks);
+
+                    if (Projectile.timeLeft > 20)
+                    {
+                        Projectile.timeLeft = 20;
+                    }
+                }
+            }
 
             if (Projectile.timeLeft < 60)
             {
