@@ -33,12 +33,17 @@ namespace Pelolelo.NPCs.Enemies
         // Dano de contato so quando esta agressivo.
         private const int AggroDamage = 25;
 
-        // Velocidade normal e o ganho quando fica agressivo (+25%).
+        // Velocidade normal (passeio) e a de quando fica agressivo.
+        // O jogador anda a 3.0 por padrao; agressivo fica um pouquinho mais rapido que isso.
         private const float PeacefulSpeed = 2.2f;
-        private const float AggroSpeed = PeacefulSpeed * 1.25f;
+        private const float AggroSpeed = 3.15f;
 
         private int frameIndex;
         private bool aggressive;
+
+        // Fases do modo pacifico: anda um pouco, para, olha pros lados, anda de novo.
+        private int peaceTimer;
+        private bool resting;
 
         public override void SetStaticDefaults()
         {
@@ -51,6 +56,9 @@ namespace Pelolelo.NPCs.Enemies
             DustType = DustID.Grass;
             NPC.HitSound = SoundID.NPCHit1;
             NPC.DeathSound = SoundID.NPCDeath1;
+
+            peaceTimer = Main.rand.Next(60, 150);
+            resting = false;
         }
 
         public override float SpawnChance(NPCSpawnInfo spawnInfo)
@@ -94,7 +102,7 @@ namespace Pelolelo.NPCs.Enemies
                 return;
             }
 
-            WalkGround(player, AggroSpeed, 0.09f);
+            WalkGround(player, AggroSpeed, 0.12f);
             NPC.ai[0] += 1f;
 
             if (NPC.velocity.Y == 0f && (NPC.collideX || NPC.ai[0] % 110f == 0f))
@@ -122,8 +130,7 @@ namespace Pelolelo.NPCs.Enemies
             }
         }
 
-        // Pacifico: passeia devagar num sentido, sem ligar para o jogador.
-        // Vira quando bate numa parede ou de vez em quando, e pula obstaculos.
+        // Pacifico: passeia devagar, para, olha pros lados e anda de novo. Nao liga para o jogador.
         private void PeacefulWalk()
         {
             if (NPC.direction == 0)
@@ -131,21 +138,57 @@ namespace Pelolelo.NPCs.Enemies
                 NPC.direction = Main.rand.NextBool() ? 1 : -1;
             }
 
-            if (NPC.collideX || (NPC.velocity.Y == 0f && Main.rand.NextBool(160)))
+            if (peaceTimer <= 0)
             {
-                NPC.direction *= -1;
+                resting = !resting;
+                // Andando: 1 a 2,5 s. Parado: 1,5 a 3,5 s.
+                peaceTimer = resting ? Main.rand.Next(90, 210) : Main.rand.Next(60, 150);
+
+                // Quando para, olha para um lado qualquer e depois segue.
+                if (resting)
+                {
+                    NPC.direction = Main.rand.NextBool() ? 1 : -1;
+                }
+            }
+
+            peaceTimer--;
+
+            if (resting)
+            {
+                // Para devagar e fica parado olhando pros lados.
+                NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, 0f, 0.2f);
+
+                if (peaceTimer % 50 == 0)
+                {
+                    NPC.direction *= -1;
+                }
+
+                NPC.spriteDirection = NPC.direction;
+
+                if (Main.rand.NextBool(45))
+                {
+                    GrassDust();
+                }
+
+                return;
             }
 
             NPC.spriteDirection = NPC.direction;
             NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, NPC.direction * PeacefulSpeed, 0.05f);
             NPC.ai[0] += 1f;
 
-            if (NPC.velocity.Y == 0f && (NPC.collideX || NPC.ai[0] % 150f == 0f))
+            // Bateu numa parede: vira e pula.
+            if (NPC.collideX)
             {
-                NPC.velocity.Y = -4.5f;
+                NPC.direction *= -1;
+
+                if (NPC.velocity.Y == 0f)
+                {
+                    NPC.velocity.Y = -4.5f;
+                }
             }
 
-            if (Main.rand.NextBool(24))
+            if (Main.rand.NextBool(45))
             {
                 GrassDust();
             }
