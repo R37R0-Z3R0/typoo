@@ -9,6 +9,8 @@ using Pelolelo.Common.NPCs;
 namespace Pelolelo.NPCs.Enemies
 {
     // Cavalo de folhas. Raro, aparece de dia na floresta e tem bastante vida.
+    // Comeca pacifico (nao persegue e nao machuca). Quando o jogador bate nele,
+    // ele fica agressivo: passa a perseguir, ganha dano de contato e fica mais rapido.
     public class LeafHorse : VirelithEnemy
     {
         // Folha de animacao: 9 quadros de 76x64.
@@ -22,7 +24,18 @@ namespace Pelolelo.NPCs.Enemies
         private const int HitboxWidth = 56;
         private const int HitboxHeight = 44;
 
+        // Vida alta, mas ainda balanceada para o inicio do jogo.
+        private const int MaxLife = 300;
+
+        // Dano de contato so quando esta agressivo.
+        private const int AggroDamage = 25;
+
+        // Velocidade normal e o ganho quando fica agressivo (+25%).
+        private const float PeacefulSpeed = 2.2f;
+        private const float AggroSpeed = PeacefulSpeed * 1.25f;
+
         private int frameIndex;
+        private bool aggressive;
 
         public override void SetStaticDefaults()
         {
@@ -31,7 +44,7 @@ namespace Pelolelo.NPCs.Enemies
 
         public override void SetDefaults()
         {
-            SetStats(HitboxWidth, HitboxHeight, 20, 4, 150, 0.25f, 400f);
+            SetStats(HitboxWidth, HitboxHeight, 0, 4, MaxLife, 0.25f, 400f);
             DustType = DustID.Grass;
             NPC.HitSound = SoundID.NPCHit1;
             NPC.DeathSound = SoundID.NPCDeath1;
@@ -51,6 +64,18 @@ namespace Pelolelo.NPCs.Enemies
 
         public override void AI()
         {
+            // Leva dano de qualquer ataque: vira agressivo de vez.
+            if (!aggressive && NPC.life < NPC.lifeMax)
+            {
+                BecomeAggressive();
+            }
+
+            if (!aggressive)
+            {
+                PeacefulWalk();
+                return;
+            }
+
             NPC.TargetClosest(true);
             Player player = Main.player[NPC.target];
 
@@ -60,7 +85,7 @@ namespace Pelolelo.NPCs.Enemies
                 return;
             }
 
-            WalkGround(player, 2.2f, 0.07f);
+            WalkGround(player, AggroSpeed, 0.09f);
             NPC.ai[0] += 1f;
 
             if (NPC.velocity.Y == 0f && (NPC.collideX || NPC.ai[0] % 110f == 0f))
@@ -70,9 +95,57 @@ namespace Pelolelo.NPCs.Enemies
 
             if (Main.rand.NextBool(18))
             {
-                Dust dust = Dust.NewDustDirect(NPC.position, NPC.width, NPC.height, DustID.Grass, 0f, -0.6f, 140, default, 0.8f);
-                dust.noGravity = true;
+                GrassDust();
             }
+        }
+
+        private void BecomeAggressive()
+        {
+            aggressive = true;
+            NPC.damage = AggroDamage;
+
+            if (Main.netMode != NetmodeID.Server)
+            {
+                for (int i = 0; i < 10; i++)
+                {
+                    GrassDust();
+                }
+            }
+        }
+
+        // Pacifico: passeia devagar num sentido, sem ligar para o jogador.
+        // Vira quando bate numa parede ou de vez em quando, e pula obstaculos.
+        private void PeacefulWalk()
+        {
+            if (NPC.direction == 0)
+            {
+                NPC.direction = Main.rand.NextBool() ? 1 : -1;
+            }
+
+            if (NPC.collideX || (NPC.velocity.Y == 0f && Main.rand.NextBool(160)))
+            {
+                NPC.direction *= -1;
+            }
+
+            NPC.spriteDirection = NPC.direction;
+            NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, NPC.direction * PeacefulSpeed, 0.05f);
+            NPC.ai[0] += 1f;
+
+            if (NPC.velocity.Y == 0f && (NPC.collideX || NPC.ai[0] % 150f == 0f))
+            {
+                NPC.velocity.Y = -4.5f;
+            }
+
+            if (Main.rand.NextBool(24))
+            {
+                GrassDust();
+            }
+        }
+
+        private void GrassDust()
+        {
+            Dust dust = Dust.NewDustDirect(NPC.position, NPC.width, NPC.height, DustID.Grass, 0f, -0.6f, 140, default, 0.8f);
+            dust.noGravity = true;
         }
 
         public override void FindFrame(int frameHeight)
