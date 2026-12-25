@@ -127,7 +127,7 @@ namespace Pelolelo.NPCs.Enemies
                 return;
             }
 
-            WalkGround(player, AggroSpeed, 0.12f);
+            WalkGround(player, AggroSpeed, 0.09f);
             NPC.ai[0] += 1f;
 
             if (wallCooldown > 0)
@@ -146,6 +146,17 @@ namespace Pelolelo.NPCs.Enemies
             {
                 GrassDust();
             }
+        }
+
+        // Acertou o jogador: zera a velocidade e recomeca a acelerar do zero.
+        public override void OnHitPlayer(Player target, Player.HurtInfo hurtInfo)
+        {
+            if (!aggressive)
+            {
+                return;
+            }
+
+            NPC.velocity.X = 0f;
         }
 
         private void BecomeAggressive()
