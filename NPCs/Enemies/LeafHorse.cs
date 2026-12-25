@@ -41,9 +41,15 @@ namespace Pelolelo.NPCs.Enemies
         private int frameIndex;
         private bool aggressive;
 
-        // Fases do modo pacifico: anda um pouco, para, olha pros lados, anda de novo.
+        // Fases do modo pacifico: anda um pouco, para, olha pros lados (ou nao), anda de novo.
+        // Os tempos sao sorteados sempre, entao o ritmo nunca fica igual.
         private int peaceTimer;
         private bool resting;
+
+        // Olhar durante a pausa: as vezes fica so olhando pra frente, as vezes olha pros lados.
+        private bool lookAround;
+        private int lookTimer;
+        private int lookSide;
 
         public override void SetStaticDefaults()
         {
@@ -57,8 +63,11 @@ namespace Pelolelo.NPCs.Enemies
             NPC.HitSound = SoundID.NPCHit1;
             NPC.DeathSound = SoundID.NPCDeath1;
 
-            peaceTimer = Main.rand.Next(60, 150);
+            peaceTimer = Main.rand.Next(40, 260);
             resting = false;
+            lookAround = false;
+            lookTimer = 0;
+            lookSide = 1;
         }
 
         public override float SpawnChance(NPCSpawnInfo spawnInfo)
@@ -119,6 +128,8 @@ namespace Pelolelo.NPCs.Enemies
         private void BecomeAggressive()
         {
             aggressive = true;
+            resting = false;
+            lookSide = 1;
             NPC.damage = AggroDamage;
 
             if (Main.netMode != NetmodeID.Server)
@@ -141,13 +152,25 @@ namespace Pelolelo.NPCs.Enemies
             if (peaceTimer <= 0)
             {
                 resting = !resting;
-                // Andando: 1 a 2,5 s. Parado: 1,5 a 3,5 s.
-                peaceTimer = resting ? Main.rand.Next(90, 210) : Main.rand.Next(60, 150);
 
-                // Quando para, olha para um lado qualquer e depois segue.
                 if (resting)
                 {
-                    NPC.direction = Main.rand.NextBool() ? 1 : -1;
+                    // Pausa de tamanho variavel: de 1 s ate 1 min.
+                    peaceTimer = RollRestTime();
+                    // Na maioria das pausas ele so fica olhando pra frente.
+                    lookAround = Main.rand.NextBool(40);
+                    lookSide = 1;
+                    lookTimer = Main.rand.Next(40, 140);
+                }
+                else
+                {
+                    // Caminhada de tamanho variavel: de 0,5 s a 4,5 s.
+                    peaceTimer = RollWalkTime();
+                    // As vezes vira antes de andar; as vezes segue no mesmo sentido.
+                    if (Main.rand.NextBool(35))
+                    {
+                        NPC.direction *= -1;
+                    }
                 }
             }
 
@@ -155,15 +178,36 @@ namespace Pelolelo.NPCs.Enemies
 
             if (resting)
             {
-                // Para devagar e fica parado olhando pros lados.
+                // Para devagar e fica parado.
                 NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, 0f, 0.2f);
 
-                if (peaceTimer % 50 == 0)
+                if (lookAround)
                 {
-                    NPC.direction *= -1;
+                    lookTimer--;
+
+                    if (lookTimer <= 0)
+                    {
+                        if (lookSide == -1)
+                        {
+                            // Volta a olhar pra frente.
+                            lookSide = 1;
+                            lookTimer = Main.rand.Next(50, 200);
+                        }
+                        else if (Main.rand.NextBool(70))
+                        {
+                            // Da uma olhada pro outro lado.
+                            lookSide = -1;
+                            lookTimer = Main.rand.Next(30, 120);
+                        }
+                        else
+                        {
+                            // Continua olhando pra frente.
+                            lookTimer = Main.rand.Next(50, 200);
+                        }
+                    }
                 }
 
-                NPC.spriteDirection = NPC.direction;
+                NPC.spriteDirection = NPC.direction * lookSide;
 
                 if (Main.rand.NextBool(45))
                 {
@@ -194,6 +238,34 @@ namespace Pelolelo.NPCs.Enemies
             }
         }
 
+        // Tempo de pausa: mistura pausas curtas (2 s) com pausas longas (ate 1 min).
+        private int RollRestTime()
+        {
+            int roll = Main.rand.Next(100);
+
+            if (roll < 50)
+            {
+                return Main.rand.Next(40, 240);     // 0,7 s a 4 s
+            }
+
+            if (roll < 80)
+            {
+                return Main.rand.Next(240, 600);    // 4 s a 10 s
+            }
+
+            if (roll < 94)
+            {
+                return Main.rand.Next(600, 1800);   // 10 s a 30 s
+            }
+
+            return Main.rand.Next(1800, 3600);      // 30 s a 60 s
+        }
+
+        private int RollWalkTime()
+        {
+            return Main.rand.Next(30, 270);
+        }
+
         // Solta uma folha de arvore do corpo do cavalo. Ela flutua ate o chao e some sozinha.
         private void DropLeaf()
         {
@@ -216,12 +288,21 @@ namespace Pelolelo.NPCs.Enemies
             Texture2D texture = TextureAssets.Npc[NPC.type].Value;
             bool horizontal = texture.Width >= FrameWidth * FrameCount && texture.Height <= FrameHeight;
 
-            NPC.frameCounter++;
-
-            if (NPC.frameCounter >= TicksPerFrame)
+            if (!aggressive && resting)
             {
+                // Parado: trava no primeiro quadro, sem animacao.
+                frameIndex = 0;
                 NPC.frameCounter = 0;
-                frameIndex = (frameIndex + 1) % FrameCount;
+            }
+            else
+            {
+                NPC.frameCounter++;
+
+                if (NPC.frameCounter >= TicksPerFrame)
+                {
+                    NPC.frameCounter = 0;
+                    frameIndex = (frameIndex + 1) % FrameCount;
+                }
             }
 
             NPC.frame = horizontal
