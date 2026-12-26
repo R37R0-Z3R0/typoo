@@ -12,7 +12,7 @@ namespace Pelolelo.NPCs.Enemies
     // Abutre jovem. Circula o jogador no ar antes de mergulhar.
     public class YoungVulture : VirelithEnemy
     {
-        // Folha de animacao: 6 quadros de 54x38.
+        // Folha de animacao: 6 quadros de 50x34.
         // Ordem: asa dobrada, asa subindo, planando, asa dobrada, asa descendo, asa alta.
         private const int FrameCount = 6;
         private const int TicksPerFrame = 6;
@@ -26,7 +26,7 @@ namespace Pelolelo.NPCs.Enemies
 
         public override void SetDefaults()
         {
-            SetStats(30, 28, 16, 2, 60, 0.4f, 180f);
+            SetStats(26, 24, 16, 2, 60, 0.4f, 180f);
             DustType = DustID.Sand;
             NPC.HitSound = SoundID.NPCHit1;
             NPC.DeathSound = SoundID.NPCDeath1;
