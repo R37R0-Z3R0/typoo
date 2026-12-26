@@ -1,6 +1,8 @@
 using System;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Pelolelo.Common.NPCs;
@@ -10,9 +12,21 @@ namespace Pelolelo.NPCs.Enemies
     // Abutre jovem. Circula o jogador no ar antes de mergulhar.
     public class YoungVulture : VirelithEnemy
     {
+        // Folha de animacao: 6 quadros de 54x38.
+        // Ordem: asa dobrada, asa subindo, planando, asa dobrada, asa descendo, asa alta.
+        private const int FrameCount = 6;
+        private const int TicksPerFrame = 6;
+
+        private int frameIndex;
+
+        public override void SetStaticDefaults()
+        {
+            Main.npcFrameCount[NPC.type] = FrameCount;
+        }
+
         public override void SetDefaults()
         {
-            SetStats(30, 24, 16, 2, 60, 0.4f, 180f);
+            SetStats(30, 28, 16, 2, 60, 0.4f, 180f);
             DustType = DustID.Sand;
             NPC.HitSound = SoundID.NPCHit1;
             NPC.DeathSound = SoundID.NPCDeath1;
@@ -66,6 +80,37 @@ namespace Pelolelo.NPCs.Enemies
             {
                 NPC.ai[1] = 0f;
             }
+        }
+
+        public override void FindFrame(int frameHeight)
+        {
+            NPC.frameCounter++;
+
+            if (NPC.frameCounter >= TicksPerFrame)
+            {
+                NPC.frameCounter = 0;
+                frameIndex = (frameIndex + 1) % FrameCount;
+            }
+
+            NPC.frame = new Rectangle(0, frameIndex * frameHeight, NPC.frame.Width, frameHeight);
+        }
+
+        public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
+        {
+            Texture2D texture = TextureAssets.Npc[NPC.type].Value;
+            Rectangle frame = NPC.frame;
+            // O desenho olha para a esquerda; o jogo desenha NPCs olhando para a direita.
+            // Por isso inverte o flip: spriteDirection -1 (esquerda) desenha normal.
+            SpriteEffects effects = NPC.spriteDirection == -1
+                ? SpriteEffects.None
+                : SpriteEffects.FlipHorizontally;
+
+            Vector2 origin = new Vector2(frame.Width / 2f, frame.Height / 2f);
+            Vector2 position = NPC.Center - screenPos;
+
+            spriteBatch.Draw(texture, position, frame, drawColor, NPC.rotation, origin, NPC.scale, effects, 0f);
+
+            return false;
         }
     }
 }
